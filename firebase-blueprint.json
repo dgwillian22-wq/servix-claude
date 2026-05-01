@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user profile in the app.",
+      "type": "object",
+      "required": ["uid", "name", "email", "createdAt"],
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string", "description": "Profile photo URL" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "Business": {
+      "title": "Business",
+      "description": "A professional service provider.",
+      "type": "object",
+      "required": ["id", "ownerId", "name", "cat", "city", "createdAt"],
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "cat": { "type": "string" },
+        "city": { "type": "string", "description": "City or 'Brasil' for online services" },
+        "isOnline": { "type": "boolean" },
+        "desc": { "type": "string" },
+        "plan": { "type": "string", "enum": ["free", "basic", "premium"] },
+        "photoURL": { "type": "string" },
+        "bannerURL": { "type": "string" },
+        "gallery": { "type": "array", "items": { "type": "string" } },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "rating": { "type": "number" },
+        "revCount": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A reservation made by a user for a business.",
+      "type": "object",
+      "required": ["id", "userId", "businessId", "status", "date", "createdAt"],
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "date": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A chat conversation between a user and a business.",
+      "type": "object",
+      "required": ["participants", "userId", "businessId", "latest", "updatedAt"],
+      "properties": {
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "icon": { "type": "string" },
+        "latest": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A single message inside a chat.",
+      "type": "object",
+      "required": ["text", "sender", "senderId", "createdAt"],
+      "properties": {
+        "text": { "type": "string" },
+        "sender": { "type": "string" },
+        "senderId": { "type": "string" },
+        "createdAt": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles. Editable by themselves."
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/Business" },
+      "description": "Business listings. Editable by their owners."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Service bookings made by users."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/Chat" },
+      "description": "Chat sessions between a user and a business."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages belonging to a chat."
+    }
+  }
+}

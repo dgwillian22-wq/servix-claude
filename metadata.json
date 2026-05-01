@@ -1,0 +1,6 @@
+{
+  "name": "Servix",
+  "description": "",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}

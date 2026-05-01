@@ -1,0 +1,174 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} { 
+      allow read, write: if false; 
+    }
+
+    // Phase 3: Primitives
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+
+    // Validation Blueprint for User
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.createdAt == request.time &&
+             data.get('photoURL', '') is string && data.get('photoURL', '').size() <= 1000 &&
+             data.get('updatedAt', request.time) == request.time;
+    }
+
+    function isSafeUserUpdate(data) {
+      return data.uid == existing().uid &&
+             data.get('name', existing().name) is string && data.get('name', existing().name).size() <= 100 &&
+             data.get('photoURL', existing().get('photoURL', '')) is string && data.get('photoURL', existing().get('photoURL', '')).size() <= 1000 &&
+             data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint for Business
+    function isValidBusiness(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'cat', 'city', 'createdAt']) &&
+             data.ownerId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+             data.cat is string && data.cat.size() <= 50 &&
+             data.city is string && data.city.size() <= 100 &&
+             data.createdAt == request.time &&
+             data.get('isOnline', false) is bool &&
+             data.get('desc', '') is string && data.get('desc', '').size() <= 2000 &&
+             data.get('plan', 'free') in ['free', 'basic', 'premium'] &&
+             data.get('photoURL', '') is string && data.get('photoURL', '').size() <= 1000 &&
+             data.get('bannerURL', '') is string && data.get('bannerURL', '').size() <= 1000 &&
+             data.get('rating', 0) is number &&
+             data.get('revCount', 0) is number &&
+             data.get('tags', []) is list && data.get('tags', []).size() <= 10 &&
+             data.get('gallery', []) is list && data.get('gallery', []).size() <= 10 &&
+             data.get('updatedAt', request.time) == request.time;
+    }
+
+    function isSafeBusinessUpdate(data) {
+      return data.ownerId == existing().ownerId &&
+             data.get('name', existing().name) is string && data.get('name', existing().name).size() <= 150 &&
+             data.get('cat', existing().cat) is string && data.get('cat', existing().cat).size() <= 50 &&
+             data.get('city', existing().city) is string && data.get('city', existing().city).size() <= 100 &&
+             data.get('isOnline', existing().get('isOnline', false)) is bool &&
+             data.get('desc', existing().get('desc', '')) is string && data.get('desc', existing().get('desc', '')).size() <= 2000 &&
+             data.get('plan', existing().get('plan', 'free')) in ['free', 'basic', 'premium'] &&
+             data.get('photoURL', existing().get('photoURL', '')) is string && data.get('photoURL', existing().get('photoURL', '')).size() <= 1000 &&
+             data.get('bannerURL', existing().get('bannerURL', '')) is string && data.get('bannerURL', existing().get('bannerURL', '')).size() <= 1000 &&
+             data.get('tags', existing().get('tags', [])) is list && data.get('tags', existing().get('tags', [])).size() <= 10 &&
+             data.get('gallery', existing().get('gallery', [])) is list && data.get('gallery', existing().get('gallery', [])).size() <= 10 &&
+             data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint for Booking
+    function isValidBooking(data) {
+      return data.keys().hasAll(['id', 'userId', 'businessId', 'status', 'date', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.businessId is string && data.businessId.size() <= 128 &&
+             data.status in ['pending', 'confirmed', 'completed', 'cancelled', 'evaluated'] &&
+             data.date is string && data.date.size() <= 50 &&
+             data.createdAt == request.time &&
+             data.get('updatedAt', request.time) == request.time;
+    }
+
+    function isSafeBookingUpdate(data) {
+      return data.userId == existing().userId &&
+             data.businessId == existing().businessId &&
+             data.status in ['pending', 'confirmed', 'completed', 'cancelled', 'evaluated'] &&
+             data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint for Chat
+    function isValidChat(data) {
+      return data.keys().hasAll(['participants', 'userId', 'businessId', 'latest', 'updatedAt']) &&
+             data.participants is list && data.participants.size() > 0 && data.participants.size() <= 2 &&
+             request.auth.uid in data.participants &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.businessId is string && data.businessId.size() <= 128 &&
+             data.get('userName', '') is string && data.get('userName', '').size() <= 100 &&
+             data.get('businessName', '') is string && data.get('businessName', '').size() <= 100 &&
+             data.get('icon', '') is string && data.get('icon', '').size() <= 50 &&
+             data.latest is string && data.latest.size() <= 2000 &&
+             data.updatedAt == request.time;
+    }
+
+    function isSafeChatUpdate(data) {
+      return data.userId == existing().userId &&
+             data.businessId == existing().businessId &&
+             data.participants == existing().participants &&
+             data.latest is string && data.latest.size() <= 2000 &&
+             data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint for Message
+    function isValidMessage(data) {
+      return data.keys().hasAll(['text', 'sender', 'senderId', 'createdAt']) &&
+             data.text is string && data.text.size() > 0 && data.text.size() <= 5000 &&
+             data.sender in ['biz', 'user'] &&
+             data.senderId == request.auth.uid &&
+             data.createdAt == request.time;
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId; // No public reads for now unless necessary
+      allow list: if false; // Users shouldn't list all users
+      allow create: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isValidUser(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isSafeUserUpdate(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'photoURL', 'city', 'updatedAt'])
+      );
+      allow delete: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+    }
+
+    match /businesses/{businessId} {
+      allow get: if isValidId(businessId); // Any one can read a specific business
+      allow list: if true; // Public listing
+      allow create: if isSignedIn() && isValidId(businessId) && isValidBusiness(incoming());
+      allow update: if isSignedIn() && isValidId(businessId) && existing().ownerId == request.auth.uid && isSafeBusinessUpdate(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'cat', 'city', 'isOnline', 'desc', 'plan', 'photoURL', 'bannerURL', 'gallery', 'tags', 'updatedAt'])
+      );
+      allow delete: if isSignedIn() && isValidId(businessId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (existing().userId == request.auth.uid || 
+                     existing().get('businessOwnerId', null) == request.auth.uid ||
+                     get(/databases/$(database)/documents/businesses/$(existing().businessId)).data.ownerId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || 
+                     resource.data.get('businessOwnerId', null) == request.auth.uid ||
+                     get(/databases/$(database)/documents/businesses/$(resource.data.businessId)).data.ownerId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(bookingId) && isValidBooking(incoming()) &&
+                    exists(/databases/$(database)/documents/businesses/$(incoming().businessId));
+      allow update: if isSignedIn() && isValidId(bookingId) && isSafeBookingUpdate(incoming()) && (
+        (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'score', 'review', 'updatedAt']) && 
+         incoming().get('score', 0) is number && incoming().get('review', '') is string &&
+         (existing().userId == request.auth.uid || existing().get('businessOwnerId', null) == request.auth.uid || get(/databases/$(database)/documents/businesses/$(existing().businessId)).data.ownerId == request.auth.uid))
+      );
+      allow delete: if false; // Do not allow deleting bookings, only cancelling
+    }
+
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && request.auth.uid in existing().participants;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn() && isValidId(chatId) && isValidChat(incoming());
+      allow update: if isSignedIn() && isValidId(chatId) && request.auth.uid in existing().participants && isSafeChatUpdate(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['latest', 'updatedAt'])
+      );
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow list: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if isSignedIn() && isValidId(messageId) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants && isValidMessage(incoming());
+        allow update, delete: if false; // Messages are immutable
+      }
+    }
+  }
+}
