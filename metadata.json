@@ -1,6 +1,6 @@
 {
   "name": "Servix",
-  "description": "",
+  "description": "Seu serviço, na hora certa. O maior marketplace de conexões profissionais do Brasil com radar de pedidos em tempo real.",
   "requestFramePermissions": ["geolocation"],
   "majorCapabilities": []
 }

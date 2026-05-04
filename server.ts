@@ -75,6 +75,60 @@ async function startServer() {
     }
   });
 
+  // Mercado Pago Integration
+  app.post("/api/create-subscription", async (req, res) => {
+    try {
+      const { planId, userEmail, bizId, origin } = req.body;
+      
+      const planDetails: Record<string, { amount: number, name: string }> = {
+        basic: { amount: 29.90, name: "Servix Básico" },
+        premium: { amount: 49.90, name: "Servix Premium" }
+      };
+
+      const selected = planDetails[planId as keyof typeof planDetails];
+      if (!selected) return res.status(400).json({ error: "Plano inválido" });
+
+      const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN;
+      if (!MP_ACCESS_TOKEN) {
+        // Mock init_point for dev if no token provided, but user asked for MP so we should ideally have it
+        // For now, let's assume we have it or provide a clear error
+        return res.status(500).json({ error: "MP_ACCESS_TOKEN não configurado no servidor" });
+      }
+
+      const mpResponse = await fetch("https://api.mercadopago.com/preapproval", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${MP_ACCESS_TOKEN}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          back_url: `${origin}/billing/success`,
+          reason: selected.name,
+          auto_recurring: {
+            frequency: 1,
+            frequency_type: "months",
+            transaction_amount: selected.amount,
+            currency_id: "BRL"
+          },
+          payer_email: userEmail,
+          status: "pending",
+          external_reference: bizId
+        })
+      });
+
+      const result = await mpResponse.json();
+      if (!mpResponse.ok) {
+        console.error("MP Error:", result);
+        throw new Error(result.message || "Erro no Mercado Pago");
+      }
+
+      res.json({ init_point: result.init_point });
+    } catch (e: any) {
+      console.error("Subscription Error:", e);
+      res.status(500).json({ error: e.message || "Erro ao criar assinatura" });
+    }
+  });
+
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
