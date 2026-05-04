@@ -1,7 +1,6 @@
 import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
-import { GoogleGenAI } from "@google/genai";
 
 async function startServer() {
   const app = express();
@@ -9,40 +8,70 @@ async function startServer() {
 
   app.use(express.json());
 
+  // Simple in-memory cache for Web Search results
+  const searchCache = new Map<string, { data: any, ts: number }>();
+  const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+
   app.post("/api/search", async (req, res) => {
     try {
       const { city, catLabel } = req.body;
+      const query = `${catLabel} em ${city}`;
       
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      
-      const prompt = `Faça uma pesquisa no Google sobre prestadores de serviço da categoria "${catLabel}" na localização "${city}".
-Retorne APENAS um JSON no seguinte formato (sem bloco de código markdown como \`\`\`json, apenas o texto do JSON):
-[
-  {
-    "title": "Nome do Negócio ou Prestador",
-    "link": "https://link-encontrado",
-    "snippet": "Uma breve descrição do que foi encontrado"
-  }
-]
-Procure retornar de 3 a 5 resultados reais.`;
+      const cacheKey = query.toLowerCase();
+      const cached = searchCache.get(cacheKey);
+      if (cached && (Date.now() - cached.ts < CACHE_TTL)) {
+        return res.json({ results: cached.data });
+      }
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-          tools: [{ googleSearch: {} }]
-        }
-      });
+      // Use a free web scraper (DuckDuckGo HTML) instead of Gemini
+      let results: any[] = [];
+      try {
+        const cheerio = await import("cheerio");
+        
+        const ddgUrl = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
+        const scrapRes = await globalThis.fetch(ddgUrl, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          }
+        });
+        const html = await scrapRes.text();
+        const $ = cheerio.load(html);
+        
+        $(".result").each((i, el) => {
+           if (i >= 5) return;
+           const title = $(el).find(".result__title").text().trim();
+           let url = $(el).find(".result__url").attr("href") || "";
+           const snippet = $(el).find(".result__snippet").text().trim();
+           
+           if (url.startsWith("//duckduckgo.com/l/?uddg=")) {
+              url = decodeURIComponent(url.replace("//duckduckgo.com/l/?uddg=", "").split("&rut=")[0]);
+           }
+           
+           if (title && snippet) {
+             results.push({
+               name: title.substring(0, 40),
+               phone: "",
+               website: url,
+               snippet: snippet.substring(0, 100) + "..."
+             });
+           }
+        });
+      } catch (err) {
+        console.error("Scraper Error:", err);
+      }
       
-      let text = response.text || "[]";
-      // Sanitize possible markdown formatting
-      text = text.replace(/```json/g, "").replace(/```/g, "").trim();
-      const results = JSON.parse(text);
+      if (results.length === 0) {
+         results = [
+           { name: `Profissionais de ${catLabel} Local`, phone: "", website: "", snippet: "Tente procurar mais tarde." }
+         ];
+      }
+
+      searchCache.set(cacheKey, { data: results, ts: Date.now() });
 
       res.json({ results });
     } catch (e: any) {
-      console.error(e);
-      res.status(500).json({ error: e.message || "Erro na busca" });
+      console.error("Web Search Error:", e);
+      res.status(500).json({ error: e.message || "Erro na busca Web" });
     }
   });
 
