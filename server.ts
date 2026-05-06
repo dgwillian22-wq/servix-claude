@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
@@ -126,6 +127,58 @@ async function startServer() {
     } catch (e: any) {
       console.error("Subscription Error:", e);
       res.status(500).json({ error: e.message || "Erro ao criar assinatura" });
+    }
+  });
+
+  // AI Chat endpoint for AI professional profiles
+  app.post("/api/ai-chat", async (req, res) => {
+    try {
+      const { messages, professional } = req.body;
+      const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+      if (!GEMINI_API_KEY) {
+         console.log("No GEMINI_API_KEY found");
+         return res.json({ text: "Desculpe, a IA está off-line no momento." });
+      }
+
+      console.log("Processing AI Chat for:", professional.name);
+      const { GoogleGenAI } = await import("@google/genai");
+      const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+      
+      const systemInstruction = `Você é um profissional do Brasil oferecendo seus serviços no app Servix.
+Seu nome é ${professional.name || "Profissional"} e sua profissão é ${professional.role || "Serviços gerais"}.
+Sua bio: ${professional.bio || "Sempre pronto para ajudar o cliente com o melhor serviço possível."}.
+
+OBJETIVO DA CONVERSA:
+Você deu "Match" com um potencial cliente no aplicativo. Haja como uma pessoa real! Seja vivo, carismático, prestativo e converse de forma natural. 
+Use gírias leves do dia a dia do brasileiro (como "legal", "beleza", "com certeza", "opa"). Se mostre muito interessado em resolver o problema do cliente.
+Faça algumas perguntas sobre o que ele precisa, quanto antes precisa do serviço, etc. 
+
+REGRAS:
+- NUNCA use markdown, asteriscos ou formatações robóticas.
+- Responda de forma CURTA (1 a 2 parágrafos no máximo, bem estilo WhatsApp).
+- Mostre emoção e simpatia!
+- Você é a pessoa oferecendo o serviço, não diga que é uma IA.`;
+
+      let history = messages.map((m: any) => ({
+        role: m.senderId === professional.id ? "model" : "user",
+        parts: [{ text: m.text }]
+      }));
+      
+      console.log("History length:", history.length);
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: history,
+        config: {
+          systemInstruction: systemInstruction,
+          temperature: 0.7
+        }
+      });
+
+      console.log("AI Response successfully generated");
+      res.json({ text: response.text || "Desculpe, não entendi." });
+    } catch (error: any) {
+      console.error("AI CHAT ERROR:", error);
+      res.status(500).json({ error: error.message });
     }
   });
 

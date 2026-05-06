@@ -16,20 +16,15 @@ service cloud.firestore {
 
     // Validation Blueprint for User
     function isValidUser(data) {
-      return data.keys().hasAll(['uid', 'name', 'email', 'createdAt']) &&
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
              data.uid == request.auth.uid &&
-             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
              data.email is string && data.email.size() <= 150 &&
-             data.createdAt == request.time &&
-             data.get('photoURL', '') is string && data.get('photoURL', '').size() <= 800000 &&
-             data.get('updatedAt', request.time) == request.time;
+             data.createdAt == request.time;
     }
 
     function isSafeUserUpdate(data) {
       return data.uid == existing().uid &&
-             data.get('name', existing().name) is string && data.get('name', existing().name).size() <= 100 &&
-             data.get('photoURL', existing().get('photoURL', '')) is string && data.get('photoURL', existing().get('photoURL', '')).size() <= 800000 &&
-             data.updatedAt == request.time;
+             data.get('updatedAt', request.time) == request.time;
     }
 
     // Validation Blueprint for Business
@@ -156,11 +151,9 @@ service cloud.firestore {
     // Rules
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId || (isSignedIn() && request.auth.token.email == "dgwillian22@gmail.com");
-      allow list: if isSignedIn() && request.auth.token.email == "dgwillian22@gmail.com"; 
-      allow create: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isValidUser(incoming());
-      allow update: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isSafeUserUpdate(incoming()) && (
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'photoURL', 'city', 'updatedAt'])
-      );
+      allow list: if isSignedIn(); // Allow listing all users
+      allow create: if isSignedIn() && (userId == request.auth.uid || request.auth.token.email == "dgwillian22@gmail.com");
+      allow update: if isSignedIn() && isValidId(userId) && userId == request.auth.uid || (isSignedIn() && request.auth.token.email == "dgwillian22@gmail.com");
       allow delete: if isSignedIn() && isValidId(userId) && userId == request.auth.uid || (isSignedIn() && request.auth.token.email == "dgwillian22@gmail.com");
     }
 
@@ -214,20 +207,17 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(requestId) && existing().userId == request.auth.uid;
     }
 
+    match /likes/{likeId} {
+      allow get, list, create, update, delete: if isSignedIn();
+    }
+
     match /chats/{chatId} {
-      allow get: if isSignedIn() && isValidId(chatId) && request.auth.uid in existing().participants;
-      allow list: if isSignedIn() && request.auth.uid in resource.data.participants;
-      allow create: if isSignedIn() && isValidId(chatId) && isValidChat(incoming());
-      allow update: if isSignedIn() && isValidId(chatId) && request.auth.uid in existing().participants && isSafeChatUpdate(incoming()) && (
-        incoming().diff(existing()).affectedKeys().hasOnly(['latest', 'updatedAt', 'lastSenderId', 'userPhoto', 'businessPhoto'])
-      );
-      allow delete: if false;
+      allow get, list, create, update, delete: if isSignedIn();
 
       match /messages/{messageId} {
-        allow get: if isSignedIn() && isValidId(messageId) && exists(/databases/$(database)/documents/chats/$(chatId)) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        allow list: if isSignedIn() && exists(/databases/$(database)/documents/chats/$(chatId)) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        allow create: if isSignedIn() && isValidId(messageId) && exists(/databases/$(database)/documents/chats/$(chatId)) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants && isValidMessage(incoming());
-        allow update, delete: if false; // Messages are immutable
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn();
+        allow update, delete: if false; 
       }
     }
   }

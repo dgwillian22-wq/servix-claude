@@ -7,6 +7,7 @@ import { storage } from "./lib/firebase";
 import Cropper from "react-easy-crop";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import ChatModal from "./components/ChatModal";
+import SwipeApp from "./SwipeApp";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   Brush, Zap, Droplet, Paintbrush, Leaf, Truck, Snowflake, Laptop, Globe, BookOpen, Lock, Activity,
@@ -625,164 +626,9 @@ export default function ServiX() {
          </motion.div>
       )}
       {screen==="app" && (
-         <motion.div key="app" initial={{opacity: 0}} animate={{opacity: 1}} transition={{duration: 1.0}} className={theme}>
-            <div style={{width:"100%",margin:"0 auto",height:"100vh",background:T.bg,fontFamily:FB,position:"relative",overflow:"hidden", transition:"background 0.6s ease"}}>
-            <style>{GF}</style>
-            
-            {bizNotifications.length > 0 && tab !== "biz" && (
-              <div style={{ position: "absolute", top: 20, right: 20, background: T.amber, color: T.bg, padding: "16px 20px", borderRadius: 16, zIndex: 9999, animation: "blink 1.5s infinite", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, boxShadow: "0 8px 32px rgba(255,106,0,0.4)" }} onClick={() => setTab("biz")}>
-                <span style={{ fontSize: 24 }}>🔔</span>
-                <div>
-                   <div style={{ fontWeight: 800, fontSize: 16 }}>Novo Pedido!</div>
-                   <div style={{ fontSize: 13, fontWeight: 600 }}>Você tem {bizNotifications.length} orçamento(s) aguardando.</div>
-                </div>
-              </div>
-            )}
-
-      {showUnreadToast && unreadChats.length > 0 && (
-        <div style={{ position: "absolute", top: (bizNotifications.length > 0 && tab !== "biz") ? 100 : 20, right: 20, background: "#1F2937", color: "#fff", padding: "16px 20px", borderRadius: 16, zIndex: 9999, animation: "fadeIn 0.6s ease", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, boxShadow: "0 8px 32px rgba(0,0,0,0.4)" }} onClick={() => {
-           if (businesses.some((b: any) => b.ownerId === user?.uid)) setTab("biz");
-           else setTab("home");
-        }}>
-          <span style={{ fontSize: 24, display: "flex", alignItems: "center" }}><MessageCircle size={24} /></span>
-          <div>
-             <div style={{ fontWeight: 800, fontSize: 16 }}>Nova Mensagem!</div>
-             <div style={{ fontSize: 13, fontWeight: 600 }}>Você tem {unreadChats.length} nova(s) mensagem(ns).</div>
-          </div>
-        </div>
-      )}
-
-      {notif && <Toast m={notif.m} t={notif.t}/>}
-      {comp  && <Detail c={comp} fav={favs.includes(comp.id)} onFav={()=>fav(comp.id)} onBook={()=>setModal("book")} onSchedule={(c: any) => { setComp(c); setModal("schedule"); }} onClose={()=>setComp(null)}/>}
-      {modal==="book" && <BookingModal c={comp} bookingData={bookingData} setBookingData={setBookingData} onClose={()=>setModal(null)} onConfirm={()=>book(comp)} />}
-      {modal==="schedule" && comp && <ScheduleModal biz={comp} user={user} onClose={()=>setModal(null)} toast={toast} />}
-      {modal==="chatTarget" && targetBooking && <ChatModal user={user} business={{ id: targetBooking.businessId, name: targetBooking.businessName || "Chat", ownerId: targetBooking.participants?.[1] || "" }} isBusinessOwner={businesses.find((b:any)=>b.id===targetBooking.businessId)?.ownerId === user?.uid} onClose={() => setModal(null)} />}
-      {modal==="rate" && targetBooking && <RatingModal c={targetBooking} onClose={()=>setModal(null)} onConfirm={async (score: number, desc: string) => {
-        try {
-          await updateDoc(doc(db, "bookings", targetBooking.id), { status: "evaluated", score, review: desc, updatedAt: serverTimestamp() });
-          setBks(p => p.map(b => b.id === targetBooking.id ? { ...b, status: "evaluated" } : b));
-
-          // Atualiza nota da empresa
-          const bizRef = doc(db, "businesses", targetBooking.businessId);
-          const bizSnap = await getDoc(bizRef);
-          if (bizSnap.exists()) {
-             const bData = bizSnap.data();
-             const newSum = (bData.rating || 5.0) * (bData.revCount || 0) + score;
-             const revCount = (bData.revCount || 0) + 1;
-             const rating = newSum / revCount;
-             await updateDoc(bizRef, { rating: Number(rating.toFixed(1)), revCount });
-          }
-
-          toast("Avaliação enviada!");
-          setModal(null);
-        } catch(e) {
-          handleFirestoreError(e, OperationType.UPDATE, "bookings");
-          toast("Erro ao enviar", "err");
-        }
-      }} />}
-      {modal==="loc" && <div style={{ position: "absolute", zIndex: 300, top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "flex-end" }}>
-        <div style={{ width: "100%", background: T.bg, padding: "24px 20px 40px", borderRadius: "24px 24px 0 0" }}>
-           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 20 }}>
-             <h3 style={{ color: T.cream, fontSize: 20, fontWeight: 700 }}>Alterar Localização</h3>
-             <button onClick={()=>setModal(null)} style={{ background: "none", border: "none", color: T.muted, fontSize: 20 }}>×</button>
-           </div>
-           <input autoFocus placeholder="Digite sua cidade ou estado" value={locationName === "Brasil" ? "" : locationName} onChange={e => setLocationName(e.target.value)} style={{ width: "100%", padding: 16, borderRadius: 16, background: T.surface, border: `1px solid ${T.border}`, color: T.text, fontSize: 16, marginBottom: 16 }} />
-           
-           <button onClick={() => { requestLocation(); setModal(null); }} style={{ width: "100%", padding: 16, borderRadius: 16, background: T.card, border: `1px solid ${T.border}`, color: T.text, fontSize: 16, fontWeight: 700, marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-             <span style={{display: "flex", color: T.amber}}><MapPin size={20} /></span> Usar minha localização GPS
-           </button>
-
-           <button onClick={()=>setModal(null)} style={{ width: "100%", padding: 16, borderRadius: 16, background: T.amber, border: "none", color: T.bg, fontSize: 16, fontWeight: 700 }}>Confirmar</button>
-        </div>
-      </div>}
-      {modal==="reg" && <RegModal step={step} setStep={setStep} form={form} setForm={setForm} onClose={()=>{setModal(null);setStep(1);}} onDone={async ()=>{
-        try {
-           const bid = Date.now().toString();
-           const ref = doc(db, "businesses", bid);
-           await setDoc(ref, {
-              id: bid,
-              ownerId: user.uid,
-              name: form.name,
-              cat: form.cat === "outros" ? (form.customCat || "Outros") : form.cat,
-              city: form.isOnline ? "Brasil" : form.city,
-              isOnline: form.isOnline || form.city.toLowerCase() === "brasil",
-              desc: form.desc,
-              plan: form.plan,
-              photoURL: "",
-              bannerURL: "",
-              gallery: [],
-              tags: [...new Set(`${form.name} ${form.desc} ${form.cat === "outros" ? form.customCat : form.cat}`.split(/\s+/).map(w => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()).filter(w => w.length > 2))],
-              rating: 0,
-              revCount: 0,
-              phone: form.phone,
-              hours: form.hours || "",
-              website: form.website || "",
-              instagram: form.instagram || "",
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp()
-           });
-           toast(<span style={{display: "flex", alignItems: "center", gap: 6}}>Empresa cadastrada! <Sparkles size={16} /></span>);
-           setModal(null);
-           setStep(1);
-        } catch(e) { handleFirestoreError(e, OperationType.CREATE, "businesses"); toast("Erro ao cadastrar", "err"); }
-      }}/>}
-      {modal==="plans" && <PlansModal user={user} onClose={()=>setModal(null)} onPick={async (p: string) => {
-        const myBiz = businesses.find(b => b.ownerId === user?.uid);
-        if (myBiz) {
-          try {
-            await updateDoc(doc(db, "businesses", myBiz.id), { plan: p, updatedAt: serverTimestamp() });
-            toast(<span style={{display: "flex", alignItems: "center", gap: 6}}>Plano alterado para {p.toUpperCase()} <CheckCircle size={16} /></span>);
-          } catch(e) {
-            handleFirestoreError(e, OperationType.UPDATE, "businesses");
-            toast("Erro ao alterar plano", "err");
-          }
-        } else {
-          setForm({...form, plan: p});
-          toast(<span style={{display: "flex", alignItems: "center", gap: 6}}>Plano selecionado <CheckCircle size={16} /></span>);
-        }
-        setModal(null);
-      }}/>}
-      {modal==="rev" && <RevModal onClose={()=>setModal(null)}/>}
-
-      <div style={{height:"100vh",overflowY:"auto"}}>
-        <AnimatePresence mode="wait">
-          <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-            {tab==="home"  && <Home setShowMenu={setShowMenu} viewMode={viewMode} setViewMode={setViewMode} toast={toast} user={user} locationName={locationName} list={combinedList} q={q} setQ={setQ} isSearchingWeb={isSearchingWeb} cat={cat} setCat={setCat} favs={favs} fav={fav} pick={setComp} onReg={()=>setModal("reg")} onRev={()=>setModal("rev")} onLoc={()=>setModal("loc")} setTab={setTab} userBiz={businesses.find((b:any) => b.ownerId === user?.uid)} unreadChats={unreadChats} onChatClick={(chat: any) => { setTargetBooking(chat); setModal("chatTarget"); }} userMode={userMode} />}
-            {tab==="radar" && <Radar user={user} businesses={businesses} setTab={setTab} toast={toast} radarReqs={radarReqs} userMode={userMode} />}
-            {tab==="bks"   && <Bookings bks={bks} user={user} userChats={userChats} onChatClick={(chat: any) => { setTargetBooking(chat); setModal("chatTarget"); }} onRate={(b: any) => { setTargetBooking(b); setModal("rate"); }} onDelete={async (id: string) => {
-              if (!window.confirm("Deseja excluir este pedido do histórico?")) return;
-              try {
-                await deleteDoc(doc(db, "bookings", id));
-                toast("Pedido removido");
-              } catch(e) { toast("Erro ao remover", "err"); }
-            }} onDeleteChat={async (id: string) => {
-              if (!window.confirm("Deseja excluir esta conversa?")) return;
-              try {
-                await deleteDoc(doc(db, "chats", id));
-                toast("Conversa removida");
-              } catch(e) { toast("Erro ao remover", "err"); }
-            }} onCancel={async (bId: string) => {
-              if (!window.confirm("Deseja realmente cancelar este pedido?")) return;
-              try {
-                await updateDoc(doc(db, "bookings", bId), { status: "Cancelado", updatedAt: serverTimestamp() });
-                toast("Pedido cancelado!");
-              } catch(e: any) {
-                handleFirestoreError(e, OperationType.UPDATE, "bookings");
-                toast("Erro ao cancelar", "err");
-              }
-            }} />}
-            {tab==="agenda_biz" && <AgendaBiz userBizs={businesses.filter((b:any) => b.ownerId === user?.uid)} bks={bks} toast={toast} />}
-            {tab==="biz"   && <Business onReg={()=>setModal("reg")} onPlans={()=>setModal("plans")} onRev={()=>setModal("rev")} userBizs={businesses.filter((b:any) => b.ownerId === user?.uid)} user={user}/>}
-            {tab==="prof"  && <Profile user={user} theme={theme} setTheme={setTheme} onLogout={logout} setTab={setTab} favs={favs} fav={fav} pick={setComp} businesses={businesses} userMode={userMode} setUserMode={(m: any) => { setUserMode(m); setTab("home"); }} onLoc={()=>setModal("loc")} onReg={()=>setModal("reg")} />}
-            {tab==="admin" && <AdminPanel user={user} businesses={businesses} setTab={setTab} />}
-          </motion.div>
-        </AnimatePresence>
-        <div style={{height:90}}/>
-        <SideDrawer show={showMenu} onClose={() => setShowMenu(false)} user={user} onRev={() => setModal("rev")} numOrders={bks.length} setTab={setTab} onLoc={() => setModal("loc")} toast={toast} />
-      </div>
-      <Nav tab={tab} setTab={setTab} badge={{ bks: bks.filter(b=>b.status==="Aguardando confirmação").length, msgs: 0, radar: userMode === "biz" ? radarReqs.filter(r => r.userId !== user?.uid).length : 0 }} user={user} userMode={userMode} businesses={businesses} />
-    </div>
-    </motion.div>
+         <motion.div key="app" initial={{opacity: 0}} animate={{opacity: 1}} transition={{duration: 1.0}} className={theme} style={{position: "fixed", inset: 0, zIndex: 1, background: "var(--bg)"}}>
+            <SwipeApp user={user} onLogout={logout} />
+         </motion.div>
     )}
     </AnimatePresence>
   );
