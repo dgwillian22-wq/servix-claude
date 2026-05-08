@@ -1,581 +1,318 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="scroll-smooth">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Servix — Encontre os Melhores Profissionais</title>
-    <meta name="description" content="A plataforma definitiva para encontrar e contratar os melhores prestadores de serviço da sua região. Peça orçamentos, negocie e agende com segurança.">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Servix | Serviços na palma da mão</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --color-primary: #ff7131;
+      --color-secondary: #f21279;
+      --color-bg-dark: #0e0f10;
+      --color-bg-panel: rgba(20, 20, 22, 0.7);
+      --gradient-bg: linear-gradient(135deg, #ff7131 0%, #f21279 100%);
+      --gradient-text: linear-gradient(135deg, #ff9a66, #ff4d94);
+      --font-body: 'Inter', sans-serif;
+      --font-heading: 'Outfit', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { 
+      font-family: var(--font-body); 
+      color: #fff; 
+      background: var(--color-bg-dark); 
+      overflow-x: hidden; 
+    }
+
+    /* Background FX */
+    .bg-aurora {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      z-index: -1;
+      background: var(--color-bg-dark);
+      overflow: hidden;
+    }
+    .aurora-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      animation: float 20s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .blob-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: rgba(255, 113, 49, 0.25); }
+    .blob-2 { bottom: -10%; right: -10%; width: 60vw; height: 60vw; background: rgba(242, 18, 121, 0.25); animation-delay: -10s; }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(10%, 15%) scale(1.2); }
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+    /* Navbar */
+    .navbar {
+      position: fixed; top: 0; left: 0; width: 100%; padding: 20px 0; z-index: 100;
+      transition: all 0.3s;
+    }
+    .navbar.scrolled {
+      background: rgba(14, 15, 16, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding: 12px 0;
+    }
+    .nav-content { display: flex; justify-content: space-between; align-items: center; }
+    .logo {
+      font-family: var(--font-heading); font-size: 28px; font-weight: 900;
+      display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none;
+    }
+    .logo svg { filter: drop-shadow(0 2px 8px rgba(242,18,121,0.5)); }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding: 140px 0 80px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+    .hero-text h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(40px, 6vw, 76px);
+      line-height: 1.1;
+      font-weight: 900;
+      margin-bottom: 24px;
+      letter-spacing: -1px;
+    }
+    .t-grad {
+      background: var(--gradient-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-text p {
+      font-size: 18px;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 40px;
+      line-height: 1.6;
+      max-width: 480px;
+    }
+
+    .btn {
+      display: inline-flex; justify-content: center; align-items: center;
+      padding: 16px 36px; border-radius: 100px;
+      font-size: 16px; font-weight: 800; text-decoration: none;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer; border: none; font-family: var(--font-body);
+    }
+    .btn-grad {
+      background: var(--gradient-bg); color: #fff;
+      box-shadow: 0 10px 30px rgba(242, 18, 121, 0.4);
+    }
+    .btn-grad:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 15px 40px rgba(242, 18, 121, 0.6);
+    }
+
+    /* App Mockup with actual Iframe */
+    .mockup-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+      perspective: 1000px;
+    }
+    .mockup-frame {
+      position: relative;
+      width: 375px;
+      height: 750px;
+      background: #000;
+      border-radius: 48px;
+      padding: 12px;
+      box-shadow: 
+        0 0 0 4px #222,
+        0 40px 80px rgba(0,0,0,0.8),
+        0 0 120px rgba(242,18,121,0.3);
+      filter: drop-shadow(0 0 30px rgba(255,113,49,0.2));
+      transform: rotateY(-8deg) rotateX(4deg);
+      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: float-mockup 6s infinite ease-in-out alternate;
+    }
+    @keyframes float-mockup {
+      0% { transform: translateY(0) rotateY(-8deg) rotateX(4deg); }
+      100% { transform: translateY(-15px) rotateY(-6deg) rotateX(2deg); }
+    }
+    .mockup-frame:hover {
+      transform: rotateY(0deg) rotateX(0deg) scale(1.02);
+      animation-play-state: paused;
+    }
+    .mockup-dynamic {
+      width: 100%;
+      height: 100%;
+      border-radius: 36px;
+      border: none;
+      background: var(--color-bg-dark);
+      overflow: hidden;
+    }
+
+    /* Floating Tags around Mockup */
+    .mockup-tag {
+      position: absolute;
+      background: rgba(20,20,22,0.8);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 12px 20px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-family: var(--font-heading);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+      z-index: 10;
+      animation: float 4s infinite alternate ease-in-out;
+    }
+    .tag-1 { top: 10%; right: -15%; animation-delay: -1s; }
+    .tag-2 { bottom: 15%; left: -25%; animation-delay: -2s; }
     
-    <!-- Open Graph -->
-    <meta property="og:title" content="Servix — Encontre os Melhores Profissionais">
-    <meta property="og:description" content="Solicite orçamentos, converse via chat e contrate com segurança.">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=1200&auto=format&fit=crop">
-    <meta property="og:type" content="website">
+    .logo-pulse {
+      background: #fff;
+      color: var(--color-secondary);
+      border-radius: 50%;
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    /* Features Strip */
+    .strip {
+      background: var(--color-bg-panel);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(255,255,255,0.05);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding: 60px 0;
+      margin-top: -40px;
+      position: relative;
+      z-index: 5;
+    }
+    .strip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      text-align: center;
+    }
+    .strip-item h3 { font-family: var(--font-heading); font-size: 24px; margin-bottom: 12px; }
+    .strip-item p { color: rgba(255,255,255,0.6); font-size: 15px; }
 
-    <style>
-        :root {
-            --color-primary: #FF6A00;
-            --color-primary-dim: #E65C00;
-            --color-secondary: #ff9142;
-            --color-accent: #111111;
-            --color-bg: #FFFFFF;
-            --color-bg-2: #F9FAFB;
-            --color-text: #1a1a2e;
-            --color-text-muted: #6b7280;
-            --color-border: #e5e7eb;
-            --color-success: #00C896;
-            
-            --gradient-primary: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
-            --gradient-text: linear-gradient(135deg, var(--color-primary), #FF3300);
-            
-            --shadow-sm: 0 2px 8px rgba(0,0,0,0.08);
-            --shadow-md: 0 8px 24px rgba(0,0,0,0.12);
-            --shadow-lg: 0 20px 60px rgba(0,0,0,0.15);
-            --shadow-color: 0 8px 30px rgba(255, 106, 0, 0.35);
-            
-            --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
-            --font-heading: 'Plus Jakarta Sans', var(--font-body);
-            --font-mono: 'JetBrains Mono', monospace;
-            
-            --radius-md: 12px;
-            --radius-lg: 16px;
-            --radius-pill: 9999px;
-            --container-max: 1200px;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: var(--font-body); background: var(--color-bg); color: var(--color-text); line-height: 1.6; overflow-x: hidden; }
-        
-        /* Typography */
-        h1 { font-size: clamp(36px, 5.5vw, 64px); line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
-        h2 { font-size: clamp(28px, 4vw, 48px); line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
-        h3 { font-size: clamp(20px, 2.5vw, 24px); line-height: 1.3; font-weight: 700; }
-        p { font-size: clamp(15px, 1.2vw, 18px); color: var(--color-text-muted); }
-        
-        .text-gradient { background: var(--gradient-text); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: inline-block; }
-        
-        /* Layout Utils */
-        .container { max-width: var(--container-max); margin: 0 auto; padding: 0 24px; }
-        .grid { display: grid; gap: 32px; }
-        .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
-        .grid-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-        .flex { display: flex; gap: 16px; }
-        .align-center { align-items: center; }
-        .justify-between { justify-content: space-between; }
-        .text-center { text-align: center; }
-        
-        .py-section { padding: 96px 0; }
-        .bg-light { background: var(--color-bg-2); }
-        .bg-dark { background: var(--color-accent); color: white; }
-        .bg-dark p { color: #a1a1aa; }
-
-        /* Noise & Reading Progress */
-        body::before {
-            content: ''; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            pointer-events: none; z-index: 9999; opacity: 0.03;
-            background: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
-        }
-        #reading-progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--color-primary); z-index: 10000; transition: width 0.1s; }
-
-        /* Navbar */
-        nav { position: fixed; top: 0; width: 100%; z-index: 1000; transition: background 0.3s, backdrop-filter 0.3s; padding: 20px 0; border-bottom: 1px solid transparent; }
-        nav.scrolled { background: rgba(255,255,255,0.85); backdrop-filter: blur(20px); border-bottom-color: var(--color-border); padding: 12px 0; }
-        .nav-links a { color: var(--color-text); text-decoration: none; font-weight: 600; font-size: 15px; transition: color 0.2s; }
-        .nav-links a:hover { color: var(--color-primary); }
-        .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
-        .logo img { width: 32px; height: 32px; border-radius: 8px; }
-
-        /* Buttons Component */
-        .btn { 
-            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            padding: 14px 28px; border-radius: var(--radius-pill); font-weight: 700; font-size: 16px;
-            text-decoration: none; cursor: pointer; transition: all 0.3s ease; border: none; outline: none;
-            position: relative; overflow: hidden; font-family: inherit;
-        }
-        .btn-primary { 
-            background: var(--color-primary); color: white; box-shadow: var(--shadow-color);
-            animation: pulse-shadow 2.5s infinite;
-        }
-        .btn-primary::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.2); pointer-events: none; }
-        .btn-primary:hover { transform: translateY(-2px); background: var(--color-primary-dim); animation: none; box-shadow: 0 12px 40px rgba(255,106,0,0.4); }
-        .btn-secondary { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-border); }
-        .btn-secondary:hover { border-color: var(--color-primary); color: var(--color-primary); }
-
-        @keyframes pulse-shadow {
-            0% { box-shadow: 0 0 0 0 rgba(255,106,0,0.4); }
-            70% { box-shadow: 0 0 0 15px rgba(255,106,0,0); }
-            100% { box-shadow: 0 0 0 0 rgba(255,106,0,0); }
-        }
-
-        /* Hero Particle & Aurora */
-        .hero { position: relative; padding: 180px 0 120px; overflow: hidden; }
-        canvas#particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-        .aurora {
-            position: absolute; top: -20%; left: 10%; width: 60vw; height: 60vw;
-            background: radial-gradient(circle, rgba(255,106,0,0.15) 0%, rgba(255,106,0,0) 70%);
-            border-radius: 50%; filter: blur(80px); animation: aurora-spin 20s linear infinite; z-index: -2;
-        }
-        .aurora-2 {
-            top: 20%; right: -10%; left: auto; background: radial-gradient(circle, rgba(255,166,0,0.1) 0%, transparent 70%);
-            animation: aurora-spin 25s linear infinite reverse;
-        }
-        @keyframes aurora-spin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.1); } 100% { transform: rotate(360deg) scale(1); } }
-        
-        .hero-img-wrapper { position: relative; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-float); }
-        .hero-img-wrapper img { width: 100%; height: auto; display: block; object-fit: cover; }
-        .hero-badges { position: absolute; bottom: 20px; left: -20px; background: white; padding: 12px 20px; border-radius: var(--radius-md); box-shadow: var(--shadow-md); display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; animation: float 3s ease-in-out infinite; }
-        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
-
-        /* Typewriter */
-        .typewriter::after { content: '|'; animation: blink 1s infinite; color: var(--color-primary); }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-
-        /* Social Proof Strip */
-        .marquee-wrapper { overflow: hidden; padding: 32px 0; background: var(--color-bg-2); border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); white-space: nowrap; display: flex; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
-        .marquee-track { display: flex; animation: marquee 30s linear infinite; gap: 60px; padding-left: 60px; }
-        .marquee-track:hover { animation-play-state: paused; }
-        .marquee-item { font-size: 20px; font-weight: 800; color: #a1a1aa; display: flex; align-items: center; gap: 10px; }
-        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
-
-        /* Scroll Reveal */
-        .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
-        .reveal.active { opacity: 1; transform: translateY(0); }
-
-        /* 3D Card Hover */
-        .focus-card { background: white; border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 32px; transition: transform 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm); transform-style: preserve-3d; perspective: 1000px; }
-        .focus-card-inner { transition: transform 0.1s; pointer-events: none; }
-        .feature-icon { width: 64px; height: 64px; border-radius: 16px; margin-bottom: 24px; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-        .focus-card:hover .feature-icon { transform: scale(1.12) rotate(8deg); }
-
-        /* Pricing */
-        .pricing-grid { margin-top: 48px; align-items: flex-end; }
-        .plan-card { background: white; border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 40px; box-shadow: var(--shadow-sm); position: relative; }
-        .plan-highlight { border: 2px solid transparent; overflow: hidden; transform: translateY(-20px); box-shadow: var(--shadow-lg); }
-        .plan-highlight::before { content:''; position: absolute; inset: -5px; background: conic-gradient(from 0deg, var(--color-primary), var(--color-secondary), var(--color-primary)); animation: spin 3s linear infinite; z-index: -1; }
-        .plan-highlight::after { content:''; position: absolute; inset: 2px; background: white; border-radius: 14px; z-index: -1; }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-        .price { font-size: 48px; font-weight: 800; letter-spacing: -2px; margin: 20px 0; color: var(--color-text); }
-        .price span { font-size: 16px; color: var(--color-text-muted); font-weight: 500; letter-spacing: 0; }
-        .check-list { list-style: none; margin: 24px 0 32px; }
-        .check-list li { margin-bottom: 12px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--color-text-muted); }
-        .check-list li::before { content: '✓'; color: var(--color-success); font-weight: 800; }
-
-        /* FAQ Accordion */
-        .faq-item { border-bottom: 1px solid var(--color-border); }
-        .faq-toggle { display: none; }
-        .faq-label { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font-weight: 700; cursor: pointer; font-size: 18px; }
-        .faq-label::after { content: '+'; font-size: 24px; transition: transform 0.3s; }
-        .faq-content { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0, 1, 0, 1); opacity: 0; padding-bottom: 0; color: var(--color-text-muted); }
-        .faq-toggle:checked + .faq-label::after { transform: rotate(45deg); }
-        .faq-toggle:checked ~ .faq-content { max-height: 400px; opacity: 1; padding-bottom: 24px; transition: max-height 0.5s ease-in-out, opacity 0.3s 0.1s; }
-
-        /* Call to Action Final */
-        .cta-final { position: relative; border-radius: var(--radius-xl); overflow: hidden; padding: 80px 40px; text-align: center; color: white; background: var(--color-accent); z-index: 1; margin: 60px 0; }
-        .cta-final img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; opacity: 0.3; }
-        .cta-final::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,17,17,0.4) 0%, rgba(17,17,17,0.9) 100%); z-index: -1; }
-
-        /* Footer */
-        footer { background: var(--color-bg-2); padding: 60px 0 30px; border-top: 1px solid var(--color-border); }
-
-        @media(max-width: 768px) {
-            h1 { font-size: 38px; }
-            .hero { padding: 120px 0 60px; text-align: center; }
-            .hero .grid-2 { grid-template-columns: 1fr; }
-            .hero-txt { align-items: center; display: flex; flex-direction: column; }
-            .hero-badges { display: none; }
-            .plan-highlight { transform: none; }
-        }
-        @media (prefers-reduced-motion) { * { animation: none !important; transition: none !important; } }
-    </style>
+    /* Media Queries */
+    @media (max-width: 992px) {
+      .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 40px; }
+      .hero-text p { margin: 0 auto 40px; }
+      .strip-grid { grid-template-columns: 1fr; }
+      .mockup-frame { margin: 0 auto; }
+      .mockup-tag { display: none; } /* Hide floating tags on mobile */
+    }
+  </style>
 </head>
 <body>
 
-    <div id="reading-progress"></div>
+  <!-- Background -->
+  <div class="bg-aurora">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+  </div>
 
-    <nav id="navbar">
-        <div class="container flex justify-between align-center">
-            <div class="logo">
-                <img src="/logo.jpg" alt="Logo" height="32" style="height: 32px; width: auto; object-fit: contain; border-radius: 6px;" onerror="this.onerror=null;this.src='/SERVIX.png';">
-                <span style="font-weight: 900; font-size: 22px; letter-spacing: -1px; margin-left: 2px;">ServiçoFácil</span>
-            </div>
-            <div class="nav-links flex align-center" style="gap: 24px;">
-                <a href="#funciona" class="hide-mobile">Como Funciona</a>
-                <a href="#planos" class="hide-mobile">Planos Profissionais</a>
-                <button onclick="navLogin()" class="btn btn-primary" style="padding: 10px 20px; font-size: 14px;">Acessar App</button>
-            </div>
-        </div>
-    </nav>
-
-    <!-- HERO SECTION -->
-    <section class="hero">
-        <canvas id="particles"></canvas>
-        <div class="aurora"></div>
-        <div class="aurora aurora-2"></div>
-
-        <div class="container grid grid-2 align-center">
-            <div class="hero-txt">
-                <div class="reveal" style="display:inline-block; margin-bottom:16px; padding:6px 12px; background:rgba(255,106,0,0.1); color:var(--color-primary); border-radius:100px; font-weight:700; font-size:13px;">✦ Nova Plataforma no Ar</div>
-                <h1 class="reveal">Sua casa perfeita. <span class="text-gradient">Profissionais de elite.</span></h1>
-                <p class="reveal" style="font-size: 20px; margin: 24px 0 32px; max-width: 480px;">A plataforma definitiva para pedir orçamentos, falar diretamente via <span class="typewriter" id="typewriter"></span></p>
-                
-                <div class="flex reveal" style="flex-wrap: wrap;">
-                    <button onclick="navLogin()" class="btn btn-primary">Pedir Orçamento Agora</button>
-                    <button onclick="navReg()" class="btn btn-secondary">Sou Profissional</button>
-                </div>
-                <p class="reveal" style="font-size: 13px; margin-top: 16px; font-weight: 500;">✓ Sem taxas ocultas &nbsp; ✓ Cancele quando quiser</p>
-            </div>
-            <div class="hero-img-wrapper reveal" id="hero-img">
-                <img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=1200&auto=format&fit=crop" width="1200" height="800" alt="Plataforma Servix em uso">
-                <div class="hero-badges">
-                    <span style="font-size:24px;">⭐</span> 4.9/5 Avaliação Média
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- SOCIAL PROOF -->
-    <div class="marquee-wrapper">
-        <div class="marquee-track">
-            <div class="marquee-item">✦ Eletricistas Certificados</div>
-            <div class="marquee-item">✦ +10k Agendamentos</div>
-            <div class="marquee-item">✦ Encanadores Rápidos</div>
-            <div class="marquee-item">✦ Pagamento Seguro</div>
-            <div class="marquee-item">✦ Contato Direto (WhatsApp)</div>
-            <div class="marquee-item">✦ Eletricistas Certificados</div>
-            <div class="marquee-item">✦ +10k Agendamentos</div>
-            <div class="marquee-item">✦ Encanadores Rápidos</div>
-            <div class="marquee-item">✦ Pagamento Seguro</div>
-            <div class="marquee-item">✦ Contato Direto (WhatsApp)</div>
-        </div>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container nav-content">
+      <a href="#" class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f21279" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+        Servix
+      </a>
+      <a href="/?login" class="btn btn-outline" style="padding: 10px 24px; background: transparent; border: 1px solid rgba(255,255,255,0.5); color: #fff;">Entrar com celular</a>
     </div>
+  </nav>
 
-    <!-- PROBLEM TO SOLUTION -->
-    <section class="py-section bg-light" id="funciona">
-        <div class="container">
-            <div class="text-center reveal" style="max-width: 600px; margin: 0 auto 60px;">
-                <h2>Contratar serviços não precisa ser uma dor de cabeça.</h2>
-                <p>Esqueça listas telefônicas antigas, recomendações duvidosas e orçamentos que demoram semanas.</p>
-            </div>
-
-            <div class="grid grid-2 align-center">
-                <div class="reveal">
-                    <img src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?q=80&w=600&auto=format&fit=crop" style="width: 100%; border-radius: var(--radius-lg); object-fit: cover; box-shadow: var(--shadow-md); aspect-ratio: 4/3;" alt="Problema de reforma antigo">
-                </div>
-                <div class="reveal">
-                    <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=600&auto=format&fit=crop" style="width: 100%; border-radius: var(--radius-lg); object-fit: cover; box-shadow: var(--shadow-md); aspect-ratio: 4/3;" alt="Solução Ágil">
-                </div>
-            </div>
-            
-            <div class="grid grid-3" style="margin-top: 60px;">
-                <div class="focus-card reveal">
-                    <div class="feature-icon" style="background: rgba(255,106,0,0.1); color: var(--color-primary); display: flex; align-items: center; justify-content: center;">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                    </div>
-                    <h3>Radar de Serviços com IA</h3>
-                    <p>Faça uma "Request" pública. Nossa Inteligência Artificial categoriza, localiza profissionais premium da região e eles disputam seu pedido enviando as melhores propostas.</p>
-                </div>
-                <div class="focus-card reveal delay-1">
-                    <div class="feature-icon" style="background: rgba(255,106,0,0.1); color: var(--color-primary); display: flex; align-items: center; justify-content: center;">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                    </div>
-                    <h3>Orçamentos Ágeis</h3>
-                    <p>Solicite cotações com fotos do seu problema. Receba propostas diretas sem burocracia.</p>
-                </div>
-                <div class="focus-card reveal delay-2">
-                    <div class="feature-icon" style="background: rgba(255,106,0,0.1); color: var(--color-primary); display: flex; align-items: center; justify-content: center;">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-                    </div>
-                    <h3>SOS / Urgência</h3>
-                    <p>Acabou a luz? Cano estourou? Encontre profissionais On-Demand via geolocalização em tempo real e resolva na mesma hora.</p>
-                </div>
-            </div>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <div style="display:inline-block; padding: 6px 16px; background: rgba(255,113,49,0.1); border: 1px solid rgba(255,113,49,0.3); border-radius: 100px; color: #ff9a66; font-size: 14px; font-weight: 700; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px;">
+          O seu app de serviços
         </div>
-    </section>
-
-    <!-- DEVICE SHOWCASE -->
-    <section class="py-section">
-        <div class="container grid grid-2 align-center">
-            <div class="reveal">
-                <h2>Veja perfis completos antes de decidir</h2>
-                <p style="margin: 24px 0;">Todo profissional possui um perfil com galerias de fotos de trabalhos anteriores, descrição detalhada e o mais importante: <strong>avaliações verificadas.</strong></p>
-                <ul class="check-list">
-                    <li>Galeria HD com trabalhos executados</li>
-                    <li>Status de verificação Premium</li>
-                    <li>Selo de atuação Nacional (Online) ou Local</li>
-                </ul>
-                <button onclick="navReg()" class="btn btn-secondary" style="margin-top: 10px;">Venda seus Serviços</button>
-            </div>
-            <div class="text-center reveal" style="perspective: 1000px;">
-                <img src="https://images.unsplash.com/photo-1589939705384-5185137a7f0f?q=80&w=800&auto=format&fit=crop" style="width: 100%; max-width: 400px; border-radius: var(--radius-lg); transform: rotateY(-15deg); filter: drop-shadow(0 30px 40px rgba(0,0,0,0.2)); object-fit: cover; aspect-ratio: 3/4;" alt="Perfil de Profissional">
-            </div>
+        <h1>Serviços na <br><span class="t-grad">palma da mão</span></h1>
+        <p>Acesse o app diretamente pelo celular interativo ao lado. Fique à vontade para fazer login, testar, deslizar e encontrar profissionais na sua região.</p>
+        <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+          <a href="/?login" class="btn btn-grad">Entrar com celular</a>
         </div>
-    </section>
-
-    <!-- METRICS -->
-    <section class="py-section bg-dark text-center">
-        <div class="container grid grid-3">
-            <div class="reveal">
-                <div class="counter text-gradient" data-target="150" data-suffix="+" style="font-size: 64px; font-weight: 800; font-family: var(--font-mono)">0</div>
-                <h3 style="color: white; margin-top: 8px;">Profissionais Cadastrados</h3>
-            </div>
-            <div class="reveal delay-1">
-                <div class="counter text-gradient" data-target="98" data-suffix="%" style="font-size: 64px; font-weight: 800; font-family: var(--font-mono)">0</div>
-                <h3 style="color: white; margin-top: 8px;">Clientes Satisfeitos</h3>
-            </div>
-            <div class="reveal delay-2">
-                <div class="counter text-gradient" data-target="24" data-suffix="/7" style="font-size: 64px; font-weight: 800; font-family: var(--font-mono)">0</div>
-                <h3 style="color: white; margin-top: 8px;">Contato Rápido</h3>
-            </div>
+        <div style="margin-top: 32px; display: flex; align-items: center; gap: 12px;">
+          <div style="display: flex; margin-left: 10px;">
+             <!-- Avatar Pile -->
+             <img src="https://ui-avatars.com/api/?name=Carla&background=f21279&color=fff" style="width:36px; height:36px; border-radius:50%; border:2px solid #0e0f10; margin-left:-10px;">
+             <img src="https://ui-avatars.com/api/?name=João&background=ff7131&color=fff" style="width:36px; height:36px; border-radius:50%; border:2px solid #0e0f10; margin-left:-10px;">
+             <img src="https://ui-avatars.com/api/?name=Mari&background=10b981&color=fff" style="width:36px; height:36px; border-radius:50%; border:2px solid #0e0f10; margin-left:-10px;">
+          </div>
+          <p style="margin: 0; font-size: 14px; opacity: 0.8;">Junte-se a <strong style="color: #fff;">12k+ usuários</strong> confiando no Servix.</p>
         </div>
-    </section>
+      </div>
 
-    <!-- PRICING FOR BUSINESSES -->
-    <section class="py-section bg-light" id="planos">
-        <div class="container">
-            <div class="text-center reveal" style="max-width: 600px; margin: 0 auto;">
-                <div style="color: var(--color-primary); font-weight: 700; margin-bottom: 8px;">PARA PROFISSIONAIS</div>
-                <h2>Destaca-se e consiga mais clientes</h2>
-                <p>Receba orçamentos diretamente. Você só precisa focar no seu trabalho.</p>
-            </div>
-
-            <div class="grid grid-3 pricing-grid">
-                <!-- Free -->
-                <div class="plan-card reveal">
-                    <h3>Gratuito</h3>
-                    <p style="font-size: 14px; margin-top: 8px;">Presença básica</p>
-                    <div class="price">R$ 0<span>/mês</span></div>
-                    <ul class="check-list">
-                        <li>Perfil público no app</li>
-                        <li>Galeria com 3 Fotos limitadas</li>
-                        <li>Aparece na busca local</li>
-                        <li>Avaliações de Clientes</li>
-                    </ul>
-                    <button onclick="navReg()" class="btn btn-secondary" style="width: 100%;">Começar Agora</button>
-                </div>
-
-                <!-- Premium (Highlighted) -->
-                <div class="plan-card plan-highlight reveal delay-1">
-                    <div style="position:absolute; top:-16px; left:50%; transform:translateX(-50%); background:var(--color-primary); color:white; padding:6px 16px; border-radius:20px; font-weight:800; font-size:12px; z-index: 10;">MAIS ESCOLHIDO</div>
-                    <h3>Premium</h3>
-                    <p style="font-size: 14px; margin-top: 8px;">Impulsione seu negócio</p>
-                    <div class="price">R$ 49<span>/mês</span></div>
-                    <ul class="check-list">
-                        <li>Destaque Prioritário na Busca 🏆</li>
-                        <li>Banner Exclusivo no Perfil</li>
-                        <li>Galeria Expandida HD (Até 5 Fotos)</li>
-                        <li>Contato prioritário ativado</li>
-                        <li>Até 3 Negócios Vinculados</li>
-                    </ul>
-                    <button onclick="navReg()" class="btn btn-primary" style="width: 100%;">Quero Destacar meu Negócio</button>
-                </div>
-
-                <!-- Basic -->
-                <div class="plan-card reveal delay-2">
-                    <h3>Básico</h3>
-                    <p style="font-size: 14px; margin-top: 8px;">Bons resultados, baixo custo</p>
-                    <div class="price">R$ 19<span>/mês</span></div>
-                    <ul class="check-list">
-                        <li>Selo de Negócio Básico</li>
-                        <li>Contato direto com cliente</li>
-                        <li>Suporte humanizado</li>
-                    </ul>
-                    <button onclick="navReg()" class="btn btn-secondary" style="width: 100%;">Assinar Básico</button>
-                </div>
-            </div>
+      <div class="mockup-wrapper">
+        <div class="mockup-tag tag-1">
+          <div class="logo-pulse">⚡</div>
+          Login Automático
         </div>
-    </section>
-
-    <!-- FAQ -->
-    <section class="py-section">
-        <div class="container" style="max-width: 800px;">
-            <div class="text-center reveal" style="margin-bottom: 48px;">
-                <h2>Dúvidas Frequentes</h2>
-            </div>
-            
-            <div class="faq-list reveal">
-                <div class="faq-item">
-                    <input type="checkbox" id="faq1" class="faq-toggle">
-                    <label for="faq1" class="faq-label">É grátis para os clientes pedirem orçamentos?</label>
-                    <div class="faq-content">
-                        <p>Totalmente grátis. Você pode fazer login, procurar profissionais na sua cidade ou online, enviar no chat e receber propostas sem pagar nada ao app.</p>
-                    </div>
-                </div>
-                <div class="faq-item">
-                    <input type="checkbox" id="faq2" class="faq-toggle">
-                    <label for="faq2" class="faq-label">Como o pagamento dos serviços funciona?</label>
-                    <div class="faq-content">
-                        <p>O pagamento do serviço é combinado diretamente com o prestador através do chat, usando as formas que ele disponibiliza.</p>
-                    </div>
-                </div>
-                <div class="faq-item">
-                    <input type="checkbox" id="faq3" class="faq-toggle">
-                    <label for="faq3" class="faq-label">Como eu sei que o profissional é confiável?</label>
-                    <div class="faq-content">
-                        <p>O aplicativo gerencia um modelo de "Avaliações Confirmadas". Apenas clientes que marcaram o serviço como concluído em nossa plataforma podem escrever reviews e dar estrelas. Assim você foca em feedbacks honestos.</p>
-                    </div>
-                </div>
-            </div>
+        <div class="mockup-tag tag-2">
+          <div class="logo-pulse">🔥</div>
+          Deslize para o Match
         </div>
-    </section>
-
-    <!-- FINAL CTA -->
-    <section class="container">
-        <div class="cta-final reveal">
-            <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1400&auto=format&fit=crop" loading="lazy" alt="Background CTA">
-            <h2 style="font-size: clamp(32px, 5vw, 56px); margin-bottom: 24px;">Sua casa pronta. Seu problema resolvido.</h2>
-            <p style="color: #e2e8f0; font-size: 20px; max-width: 600px; margin: 0 auto 40px;">Mais de 4.000 profissionais estão aguardando o seu pedido. Instale ou acesse agora.</p>
-            <button onclick="navLogin()" class="btn btn-primary" style="font-size: 18px; padding: 18px 40px;">Acessar o Web App Grátis</button>
+        <div class="mockup-frame">
+          <!-- The real app inside an iframe -->
+          <iframe src="/" class="mockup-dynamic" title="Servix App"></iframe>
         </div>
-    </section>
+      </div>
+    </div>
+  </section>
 
-    <!-- FOOTER -->
-    <footer>
-        <div class="container grid grid-2 align-center">
-            <div>
-                <div class="logo" style="margin-bottom: 12px; font-weight: 900; font-size: 22px; letter-spacing: -1px;">Servix</div>
-                <p style="font-size: 14px;">Marketplace líder para contratação de profissionais.<br>Do reparo na tomada à reforma inteira.</p>
-            </div>
-            <div style="text-align: right;">
-                <p style="font-size: 14px; margin-bottom: 8px;">
-                    <a href="#" style="color: var(--color-text-muted); margin-left: 16px; text-decoration: none;">Termos</a>
-                    <a href="#" style="color: var(--color-text-muted); margin-left: 16px; text-decoration: none;">Privacidade</a>
-                </p>
-                <p style="font-size: 12px;">&copy; 2026 Servix. Todos os direitos reservados.</p>
-            </div>
-        </div>
-    </footer>
+  <!-- Features Strip -->
+  <section class="strip">
+    <div class="container strip-grid">
+      <div class="strip-item">
+        <h3>Deslize (Swipe)</h3>
+        <p>Encontre profissionais rapidamente com nossa interface fluida baseada em cartões. Gostou? Deslize para a direita.</p>
+      </div>
+      <div class="strip-item">
+        <h3>Chat em Tempo Real</h3>
+        <p>Negocie, tire dúvidas e feche serviços instantaneamente direto no aplicativo. Sem intermediários demorados.</p>
+      </div>
+      <div class="strip-item">
+        <h3>Localização Precisa</h3>
+        <p>Descubra os melhores profissionais mais próximos de você. Menos tempo de viagem, mais agilidade para o serviço.</p>
+      </div>
+    </div>
+  </section>
 
-    <script>
-        function navLogin() {
-            window.parent.postMessage({ type: 'NAV_LOGIN' }, '*');
-        }
-        function navReg() {
-            window.parent.postMessage({ type: 'NAV_REG' }, '*');
-        }
+  <!-- Footer Minimal -->
+  <footer style="padding: 40px 0; border-top: 1px solid rgba(255,255,255,0.05); text-align: center; color: rgba(255,255,255,0.4); font-size: 14px; margin-top: 100px;">
+    &copy; 2026 Servix. Todos os direitos reservados.
+  </footer>
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            // Navbar behavior
-            const nav = document.getElementById('navbar');
-            window.addEventListener('scroll', () => {
-                if (window.scrollY > 20) nav.classList.add('scrolled');
-                else nav.classList.remove('scrolled');
-                
-                const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-                const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-                document.getElementById('reading-progress').style.width = (winScroll / height) * 100 + "%";
-            });
-
-            // Scroll Reveal
-            const reveals = document.querySelectorAll('.reveal');
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(e => {
-                    if (e.isIntersecting) e.target.classList.add('active');
-                });
-            }, { rootMargin: '0px 0px -50px 0px', threshold: 0.1 });
-            reveals.forEach(r => observer.observe(r));
-
-            // Typewriter
-            const words = ["chat.", "orçamentos.", "plataforma."];
-            let i = 0, j = 0, isDeleting = false;
-            const tw = document.getElementById('typewriter');
-            function type() {
-                const current = words[i];
-                if (isDeleting) tw.innerText = current.substring(0, j--);
-                else tw.innerText = current.substring(0, j++);
-                
-                if (j > current.length) { isDeleting = true; setTimeout(type, 2000); }
-                else if (j < 0) { isDeleting = false; i = (i + 1) % words.length; setTimeout(type, 500); }
-                else setTimeout(type, isDeleting ? 50 : 100);
-            }
-            if(tw) type();
-
-            // Counters
-            const counters = document.querySelectorAll('.counter');
-            const counterObserver = new IntersectionObserver((entries, obs) => {
-                entries.forEach(e => {
-                    if (e.isIntersecting) {
-                        const target = +e.target.getAttribute('data-target');
-                        const suffix = e.target.getAttribute('data-suffix') || '';
-                        let count = 0;
-                        const updateCount = () => {
-                            const inc = target / 100;
-                            if (count < target) {
-                                count += inc;
-                                e.target.innerText = Math.ceil(count) + suffix;
-                                setTimeout(updateCount, 15);
-                            } else {
-                                e.target.innerText = target + suffix;
-                            }
-                        };
-                        updateCount();
-                        obs.unobserve(e.target);
-                    }
-                });
-            });
-            counters.forEach(c => counterObserver.observe(c));
-
-            // Particle System (Canvas)
-            const canvas = document.getElementById('particles');
-            if(canvas) {
-                const ctx = canvas.getContext('2d');
-                let pts = [];
-                function resize() { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; }
-                window.addEventListener('resize', resize); resize();
-                
-                for(let k=0; k<40; k++) {
-                    pts.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, vx: (Math.random()-0.5)*0.5, vy: (Math.random()-0.5)*0.5, r: Math.random()*2+1 });
-                }
-                
-                function draw() {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    ctx.fillStyle = "rgba(255, 106, 0, 0.3)";
-                    pts.forEach(p => {
-                        p.x += p.vx; p.y += p.vy;
-                        if(p.x < 0 || p.x > canvas.width) p.vx *= -1;
-                        if(p.y < 0 || p.y > canvas.height) p.vy *= -1;
-                        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
-                    });
-                    
-                    for(let a=0; a<pts.length; a++) {
-                        for(let b=a+1; b<pts.length; b++) {
-                            const dx = pts[a].x - pts[b].x;
-                            const dy = pts[a].y - pts[b].y;
-                            const dist = Math.sqrt(dx*dx + dy*dy);
-                            if(dist < 100) {
-                                ctx.beginPath(); ctx.strokeStyle = `rgba(255, 106, 0, ${0.1 * (1 - dist/100)})`;
-                                ctx.lineWidth = 1; ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[b].x, pts[b].y); ctx.stroke();
-                            }
-                        }
-                    }
-                    requestAnimationFrame(draw);
-                }
-                draw();
-            }
-
-            // 3D Tilt Effect on Feature Cards
-            if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.innerWidth > 768) {
-                document.querySelectorAll('.focus-card').forEach(card => {
-                    card.addEventListener('mousemove', e => {
-                        const rect = card.getBoundingClientRect();
-                        const x = e.clientX - rect.left;
-                        const y = e.clientY - rect.top;
-                        const centerX = rect.width / 2;
-                        const centerY = rect.height / 2;
-                        const rotateX = ((y - centerY) / centerY) * -5;
-                        const rotateY = ((x - centerX) / centerX) * 5;
-                        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-                    });
-                    card.addEventListener('mouseleave', () => {
-                        card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg)`;
-                    });
-                });
-            }
-        });
-    </script>
+  <script>
+    window.addEventListener('scroll', () => {
+      const nav = document.querySelector('.navbar');
+      if (window.scrollY > 20) nav.classList.add('scrolled');
+      else nav.classList.remove('scrolled');
+    });
+  </script>
 </body>
 </html>

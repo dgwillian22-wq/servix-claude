@@ -10,8 +10,77 @@
         "name": { "type": "string" },
         "email": { "type": "string" },
         "photoURL": { "type": "string", "description": "Profile photo URL" },
+        "userType": { "type": "string", "enum": ["client", "pro"] },
+        "role": { "type": "string" },
+        "bio": { "type": "string" },
+        "coords": { 
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fromId": { "type": "string" },
+              "fromName": { "type": "string" },
+              "rating": { "type": "number" },
+              "text": { "type": "string" },
+              "createdAt": { "type": "number" }
+            }
+          }
+        },
+        "rating": { "type": "string" },
+        "reviewCount": { "type": "number" },
         "createdAt": { "type": "number" },
         "updatedAt": { "type": "number" }
+      }
+    },
+    "Job": {
+      "title": "Job",
+      "description": "A job opportunity or vacancy posted by a user.",
+      "type": "object",
+      "required": ["id", "title", "description", "companyName", "createdAt"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "companyName": { "type": "string" },
+        "companyImg": { "type": "string" },
+        "location": { "type": "string" },
+        "applicants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "img": { "type": "string" },
+              "appliedAt": { "type": "number" }
+            }
+          }
+        },
+        "createdAt": { "type": "number" }
+      }
+    },
+    "SOSRequest": {
+      "title": "SOS Request",
+      "description": "An urgent service request.",
+      "type": "object",
+      "required": ["userId", "userName", "cat", "status", "createdAt"],
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userImg": { "type": "string" },
+        "description": { "type": "string" },
+        "cat": { "type": "string" },
+        "location": { "type": "string" },
+        "budget": { "type": "string" },
+        "status": { "type": "string", "enum": ["Aberto", "Atendido", "Fechado"] },
+        "createdAt": { "type": "number" }
       }
     },
     "Business": {
@@ -99,9 +168,13 @@
       "schema": { "$ref": "#/entities/Chat" },
       "description": "Chat sessions between a user and a business."
     },
-    "/chats/{chatId}/messages/{messageId}": {
-      "schema": { "$ref": "#/entities/Message" },
-      "description": "Messages belonging to a chat."
+    "/sos_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/SOSRequest" },
+      "description": "Urgent SOS requests broadcasted to pros."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/Job" },
+      "description": "Job/vacancy postings."
     }
   }
 }

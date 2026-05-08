@@ -134,10 +134,10 @@ async function startServer() {
   app.post("/api/ai-chat", async (req, res) => {
     try {
       const { messages, professional } = req.body;
-      const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-      if (!GEMINI_API_KEY) {
-         console.log("No GEMINI_API_KEY found");
-         return res.json({ text: "Desculpe, a IA está off-line no momento." });
+      const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim();
+      if (!GEMINI_API_KEY || GEMINI_API_KEY === "your_api_key_here" || GEMINI_API_KEY.includes(" ")) {
+         console.log("No GEMINI_API_KEY found or it is a placeholder:", GEMINI_API_KEY);
+         return res.json({ text: "Desculpe, a IA está off-line no momento. Configuração de chave inválida." });
       }
 
       console.log("Processing AI Chat for:", professional.name);
@@ -166,7 +166,7 @@ REGRAS:
       
       console.log("History length:", history.length);
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3-flash-preview",
         contents: history,
         config: {
           systemInstruction: systemInstruction,
