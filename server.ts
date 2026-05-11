@@ -16,9 +16,17 @@ async function startServer() {
   app.post("/api/search", async (req, res) => {
     try {
       const { city, catLabel } = req.body;
-      const query = `${catLabel} em ${city}`;
+      if (!city || typeof city !== "string" || city.trim().length < 2 || city.length > 100) {
+        return res.status(400).json({ error: "Cidade inválida" });
+      }
+      if (!catLabel || typeof catLabel !== "string" || catLabel.trim().length < 2 || catLabel.length > 100) {
+        return res.status(400).json({ error: "Categoria inválida" });
+      }
+      const safeCity = city.trim().replace(/[<>"']/g, "");
+      const safeCat = catLabel.trim().replace(/[<>"']/g, "");
+      const query = `${safeCat} em ${safeCity}`;
       
-      const cacheKey = query.toLowerCase();
+      const cacheKey = `${safeCity}-${safeCat}`.toLowerCase();
       const cached = searchCache.get(cacheKey);
       if (cached && (Date.now() - cached.ts < CACHE_TTL)) {
         return res.json({ results: cached.data });
@@ -134,6 +142,12 @@ async function startServer() {
   app.post("/api/ai-chat", async (req, res) => {
     try {
       const { messages, professional } = req.body;
+      if (!Array.isArray(messages) || messages.length > 100) {
+        return res.status(400).json({ error: "Histórico de mensagens inválido" });
+      }
+      if (!professional || typeof professional !== "object" || !professional.id) {
+        return res.status(400).json({ error: "Profissional inválido" });
+      }
       const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim();
       if (!GEMINI_API_KEY || GEMINI_API_KEY === "your_api_key_here" || GEMINI_API_KEY.includes(" ")) {
          console.log("No GEMINI_API_KEY found or it is a placeholder:", GEMINI_API_KEY);
@@ -166,7 +180,7 @@ REGRAS:
       
       console.log("History length:", history.length);
       const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-2.0-flash",
         contents: history,
         config: {
           systemInstruction: systemInstruction,

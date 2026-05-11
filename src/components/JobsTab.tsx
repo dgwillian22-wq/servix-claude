@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, updateDoc, doc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, updateDoc, doc, arrayUnion, arrayRemove, setDoc } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { Briefcase, Building, ChevronRight, X, User } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";

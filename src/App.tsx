@@ -328,7 +328,7 @@ export default function ServiX() {
           if (!ud.exists()) {
             const baseUser: any = { uid: u.uid, name: u.displayName || "Usuário", email: u.email || "", createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
             if (u.photoURL) baseUser.photoURL = u.photoURL;
-            await setDoc(userRef, baseUser);
+            await setDoc(userRef, baseUser, { merge: true });
           }
         } catch(e) { handleFirestoreError(e, OperationType.GET, `users/${u.uid}`); }
 
@@ -467,8 +467,17 @@ export default function ServiX() {
     try {
       if (isCreate) await createUserWithEmailAndPassword(auth, email, pass);
       else await signInWithEmailAndPassword(auth, email, pass);
-      toast(<span style={{display: "flex", alignItems: "center", gap: 6}}>Bem-vindo ao Servix! <Sparkles size={16} /></span>); 
-    } catch (e: any) { toast(`Erro: ${e.message}`, "err"); }
+      toast(<span style={{display: "flex", alignItems: "center", gap: 6}}>Bem-vindo ao Servix! <Sparkles size={16} /></span>);
+    } catch (e: any) {
+      const code = e?.code || "";
+      let msg = "Ocorreu um erro. Tente novamente.";
+      if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") msg = "E-mail ou senha incorretos.";
+      else if (code === "auth/email-already-in-use") msg = "Este e-mail já está cadastrado.";
+      else if (code === "auth/weak-password") msg = "Senha muito fraca. Use ao menos 6 caracteres.";
+      else if (code === "auth/invalid-email") msg = "E-mail inválido.";
+      else if (code === "auth/too-many-requests") msg = "Muitas tentativas. Aguarde alguns minutos.";
+      toast(msg, "err");
+    }
   };
   useEffect(() => {
     const myBizIds = businesses.filter((b: any) => b.ownerId === user?.uid).map((b: any) => b.id);
@@ -505,7 +514,7 @@ export default function ServiX() {
         businessId: c.id,
         businessOwnerId: c.ownerId,
         businessName: c.name,
-        businessIcon: (c.icon || cat?.icon) ? (c.icon || cat?.icon) : "Briefcase",
+        businessIcon: c.cat || "Briefcase",
         status: "Aguardando confirmação",
         date: bookingData.date || new Date().toLocaleDateString("pt-BR"),
         timePref: bookingData.time,

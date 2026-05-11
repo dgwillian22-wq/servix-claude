@@ -107,14 +107,16 @@ export default function SOSPanel({ user, onClose }: { user: any, onClose: () => 
 
               <div style={{ textAlign: "left", marginBottom: 24 }}>
                 <label style={{ fontSize: 13, color: "var(--t2)", fontWeight: 700, marginBottom: 8, display: "block" }}>Detalhes da Urgência</label>
-                <textarea 
-                  value={desc} 
-                  onChange={e => setDesc(e.target.value)} 
-                  placeholder="Ex: Cano estourou na cozinha, preciso que venham arrumar..." 
-                  style={{ width: "100%", minHeight: 100, background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16, padding: 16, color: "#FFF", fontSize: 15, resize: "none", outline: "none" }} 
-                  onFocus={e => e.target.style.borderColor="var(--tinder-red)"} 
+                <textarea
+                  value={desc}
+                  onChange={e => setDesc(e.target.value)}
+                  placeholder="Ex: Cano estourou na cozinha, preciso que venham arrumar..."
+                  maxLength={500}
+                  style={{ width: "100%", minHeight: 100, background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16, padding: 16, color: "#FFF", fontSize: 15, resize: "none", outline: "none" }}
+                  onFocus={e => e.target.style.borderColor="var(--tinder-red)"}
                   onBlur={e => e.target.style.borderColor="rgba(255,255,255,0.1)"}
                 />
+                <div style={{ textAlign: "right", fontSize: 11, color: "var(--t3)", marginTop: 4 }}>{desc.length}/500</div>
               </div>
 
               <div style={{ display: "flex", gap: 12 }}>
@@ -133,7 +135,7 @@ export default function SOSPanel({ user, onClose }: { user: any, onClose: () => 
               </motion.div>
               <h3 style={{ fontSize: 24, fontWeight: 900, marginBottom: 12, fontFamily: "Outfit", color: "#FFF" }}>SOS Enviado!</h3>
               <p style={{ color: "var(--t2)", fontSize: 14, marginBottom: 24, lineHeight: 1.5 }}>
-                Os profissionais da categoria de {category} foram notificados para realizar orçamentos. Aguarde contato.
+                Os profissionais da categoria de {category === "Outros" ? customCategory : category} foram notificados para realizar orçamentos. Aguarde contato.
               </p>
               <button onClick={onClose} style={{ width: "100%", padding: 16, borderRadius: 100, background: "rgba(255,255,255,0.1)", color: "#FFF", border: "none", fontWeight: 800 }}>
                 Fechar

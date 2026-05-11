@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { collection, query, orderBy, onSnapshot, doc, setDoc, addDoc, getDoc, updateDoc } from "firebase/firestore";
+import { collection, query, orderBy, onSnapshot, doc, setDoc, addDoc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronRight, ArrowLeft, FileText, Check, DollarSign, Star, MoreVertical, ShieldAlert, Trash2 } from "lucide-react";
@@ -26,7 +26,6 @@ export default function ServixChat({ activeChat, user, userType, onClose }: any)
     const unsub = onSnapshot(q, (snapshot) => {
       const msgs: any[] = [];
       snapshot.forEach(doc => msgs.push({ id: doc.id, ...doc.data() }));
-      msgs.sort((a, b) => a.createdAt - b.createdAt);
       setChatMessages(msgs);
     });
     return unsub;
@@ -64,11 +63,11 @@ export default function ServixChat({ activeChat, user, userType, onClose }: any)
       if (!chatSnap.exists()) {
          await setDoc(chatRef, {
             participants: [user.uid, activeChat.id],
-            createdAt: Date.now()
+            createdAt: serverTimestamp()
          });
       }
 
-      const msgData = customMsg || { text: txt, type: "text", senderId: user.uid, createdAt: Date.now() };
+      const msgData = customMsg || { text: txt, type: "text", senderId: user.uid, createdAt: serverTimestamp() };
       await addDoc(collection(db, "chats", chatId, "messages"), msgData);
 
       if (activeChat.isAI && !customMsg) {
@@ -78,7 +77,7 @@ export default function ServixChat({ activeChat, user, userType, onClose }: any)
             const res = await fetch("/api/ai-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: historyMsgs, professional: activeChat }) });
             const data = await res.json();
             if (data.text) {
-               await addDoc(collection(db, "chats", chatId, "messages"), { text: data.text, type: "text", senderId: activeChat.id, createdAt: Date.now() });
+               await addDoc(collection(db, "chats", chatId, "messages"), { text: data.text, type: "text", senderId: activeChat.id, createdAt: serverTimestamp() });
             }
           } catch(e: any) { console.error("AI Error:", e); }
         }, 500);
@@ -89,36 +88,39 @@ export default function ServixChat({ activeChat, user, userType, onClose }: any)
   };
 
   const handleBlockUser = async () => {
+    if (!window.confirm(`Tem certeza que deseja bloquear ${activeChat.name}? Esta ação não pode ser desfeita.`)) return;
     try {
       if (activeChat.matchId) {
         await updateDoc(doc(db, "likes", activeChat.matchId), { status: "blocked" });
       }
       onClose();
     } catch(e: any) {
-      alert("Erro ao bloquear contato: " + e.message);
+      alert("Erro ao bloquear contato. Tente novamente.");
     }
   };
 
   const handleDeleteChat = async () => {
+    if (!window.confirm("Tem certeza que deseja excluir esta conversa? O histórico será perdido.")) return;
     try {
       if (activeChat.matchId) {
         await updateDoc(doc(db, "likes", activeChat.matchId), { status: "deleted" });
       }
       onClose();
     } catch(e: any) {
-      alert("Erro ao excluir contato: " + e.message);
+      alert("Erro ao excluir conversa. Tente novamente.");
     }
   };
 
   const sendQuote = () => {
-    if (!quotePrice || !quoteDesc) return;
+    const parsedPrice = parseFloat(quotePrice.replace(",", "."));
+    if (!quoteDesc || isNaN(parsedPrice) || parsedPrice <= 0) return;
     sendChatMessage({
       type: "proposal",
-      price: Number(quotePrice),
+      price: parsedPrice,
       text: quoteDesc,
-      status: "pending", // pending, accepted, completed, reviewed
+      status: "pending",
       senderId: user.uid,
-      createdAt: Date.now()
+      createdAt: serverTimestamp()
     });
     setShowQuoteModal(false);
     setQuotePrice("");
@@ -128,26 +130,26 @@ export default function ServixChat({ activeChat, user, userType, onClose }: any)
   const acceptQuote = async (msg: any) => {
     try {
       await updateDoc(doc(db, "chats", chatId, "messages", msg.id), { status: "accepted" });
-      await addDoc(collection(db, "chats", chatId, "messages"), { 
-         type: "system", 
-         text: `Orçamento de R$ ${msg.price.toFixed(2)} aceito! O pagamento deve ser combinado diretamente entre vocês fora do aplicativo.`, 
-         createdAt: Date.now() 
+      await addDoc(collection(db, "chats", chatId, "messages"), {
+         type: "system",
+         text: `Orçamento de R$ ${msg.price.toFixed(2)} aceito! O pagamento deve ser combinado diretamente entre vocês fora do aplicativo.`,
+         createdAt: serverTimestamp()
       });
     } catch (e: any) {
-      alert("Erro ao aceitar orcamento: " + e.message);
+      alert("Erro ao aceitar orçamento. Tente novamente.");
     }
   };
 
   const completeJob = async (msg: any) => {
     try {
       await updateDoc(doc(db, "chats", chatId, "messages", msg.id), { status: "completed" });
-      await addDoc(collection(db, "chats", chatId, "messages"), { 
-         type: "system", 
-         text: `Serviço marcado como concluído. Obrigado por usar o Servix!`, 
-         createdAt: Date.now() 
+      await addDoc(collection(db, "chats", chatId, "messages"), {
+         type: "system",
+         text: `Serviço marcado como concluído. Obrigado por usar o Servix!`,
+         createdAt: serverTimestamp()
       });
     } catch (e: any) {
-      alert("Erro ao finalizar servico: " + e.message);
+      alert("Erro ao finalizar serviço. Tente novamente.");
     }
   };
 
@@ -158,20 +160,20 @@ export default function ServixChat({ activeChat, user, userType, onClose }: any)
       const snap = await getDoc(doc(db, "users", activeChat.id));
       if (snap.exists()) {
          const ud = snap.data();
-         const newReviews = ud.reviews || [];
-         newReviews.push({ 
-           rating, 
-           text: reviewText, 
-           fromId: user.uid, 
-           fromName: user.name, 
-           createdAt: Date.now() 
-         });
-         
-         // Calculate new average
+         const existingReviews: any[] = Array.isArray(ud.reviews) ? [...ud.reviews] : [];
+         const newReview = {
+           rating,
+           text: reviewText,
+           fromId: user.uid,
+           fromName: user.name,
+           createdAt: Date.now()
+         };
+         const newReviews = [...existingReviews, newReview];
+
          const totalStars = newReviews.reduce((acc: number, r: any) => acc + r.rating, 0);
          const avgRating = (totalStars / newReviews.length).toFixed(1);
 
-         await updateDoc(doc(db, "users", activeChat.id), { 
+         await updateDoc(doc(db, "users", activeChat.id), {
            reviews: newReviews,
            rating: avgRating,
            reviewCount: newReviews.length
@@ -181,7 +183,7 @@ export default function ServixChat({ activeChat, user, userType, onClose }: any)
       setReviewText("");
       setRating(5);
     } catch (e: any) {
-      alert("Erro ao enviar avaliação: " + e.message);
+      alert("Erro ao enviar avaliação. Tente novamente.");
     }
   }
 

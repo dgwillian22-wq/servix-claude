@@ -119,6 +119,7 @@ export default function SwipeApp({ user, onLogout }: any) {
   const [activeChat, setActiveChat] = useState<number | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [matches, setMatches] = useState([...INITIAL_MATCHES]);
+  const [chatMsg, setChatMsg] = useState("");
 
   const handleSwipe = (action: string, provider: any) => {
     setCards(prev => prev.slice(1));
@@ -205,7 +206,7 @@ export default function SwipeApp({ user, onLogout }: any) {
              <h3>Novos matches</h3>
              <div className="new-matches">
                {matches.map(m => (
-                 <div key={m.id} className="new-match" onClick={() => { setActiveChat(m.id); setTab("chat"); m.unread = 0; }}>
+                 <div key={m.id} className="new-match" onClick={() => { setActiveChat(m.id); setTab("chat"); setMatches(prev => prev.map(x => x.id === m.id ? { ...x, unread: 0 } : x)); }}>
                    <div className="new-match-av" style={{background: m.bg}}>
                      {m.emoji}
                      {m.online && <div className="online-dot"></div>}
@@ -218,7 +219,7 @@ export default function SwipeApp({ user, onLogout }: any) {
            <div className="msg-list">
              <div className="msg-section-title">Mensagens</div>
              {matches.map(m => (
-               <div key={m.id} className={`msg-item ${m.unread ? 'msg-unread' : ''}`} onClick={() => { setActiveChat(m.id); setTab("chat"); m.unread = 0; }}>
+               <div key={m.id} className={`msg-item ${m.unread ? 'msg-unread' : ''}`} onClick={() => { setActiveChat(m.id); setTab("chat"); setMatches(prev => prev.map(x => x.id === m.id ? { ...x, unread: 0 } : x)); }}>
                   <div className="msg-av" style={{background: m.bg}}>
                     {m.emoji}
                     {m.online && <div className="msg-online"></div>}
@@ -252,8 +253,8 @@ export default function SwipeApp({ user, onLogout }: any) {
                       <div className="bubble-wrap theirs"><div className="bubble theirs">{m.msg}</div></div>
                    </div>
                    <div className="chat-input-row">
-                      <input className="chat-input" placeholder="Mensagem..." />
-                      <button className="send-btn" onClick={() => alert("Mensagem enviada!")}>▶</button>
+                      <input className="chat-input" placeholder="Mensagem..." value={chatMsg} onChange={e => setChatMsg(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && chatMsg.trim()) setChatMsg(""); }} />
+                      <button className="send-btn" onClick={() => { if (chatMsg.trim()) setChatMsg(""); }}>▶</button>
                    </div>
                  </div>
                )
