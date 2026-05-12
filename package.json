@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@google/genai": "^1.51.0",
+    "@supabase/supabase-js": "^2.105.4",
     "@tailwindcss/vite": "^4.1.14",
     "@tanstack/react-query": "^5.100.9",
     "@types/canvas-confetti": "^1.9.0",
@@ -49,5 +50,18 @@
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.3"
-  }
+  },
+  "description": "<div align=\"center\">\r <img width=\"1200\" height=\"475\" alt=\"GHBanner\" src=\"https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6\" />\r </div>",
+  "main": "backup.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dgwillian22-wq/SErvix.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/dgwillian22-wq/SErvix/issues"
+  },
+  "homepage": "https://github.com/dgwillian22-wq/SErvix#readme"
 }

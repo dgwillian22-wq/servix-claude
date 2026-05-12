@@ -138,6 +138,105 @@ async function startServer() {
     }
   });
 
+  // AI Search / Q&A endpoint
+  app.post("/api/ai-search", async (req, res) => {
+    try {
+      const { query } = req.body;
+      if (!query || typeof query !== "string" || query.length > 500) {
+        return res.status(400).json({ error: "Query inválida" });
+      }
+      const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim();
+      if (!GEMINI_API_KEY) {
+        return res.json({ answer: "Serviço de IA não configurado. Adicione GEMINI_API_KEY no .env" });
+      }
+      const { GoogleGenAI } = await import("@google/genai");
+      const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+      const response = await ai.models.generateContent({
+        model: "gemini-2.0-flash",
+        contents: [{ role: "user", parts: [{ text: query }] }],
+        config: {
+          systemInstruction: `Você é um assistente especialista em serviços domésticos e profissionais no Brasil.
+Responda de forma clara, direta e prática. Dê preços médios em R$ quando relevante.
+Use linguagem acessível. Máximo 3 parágrafos. Sem markdown complexo.`,
+          temperature: 0.5,
+        }
+      });
+      res.json({ answer: response.text });
+    } catch (e: any) {
+      console.error("AI Search Error:", e);
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // MercadoPago webhook
+  app.post("/api/mp-webhook", async (req, res) => {
+    try {
+      const { type, data } = req.body;
+      if (type === "payment" && data?.id) {
+        const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN;
+        if (!MP_ACCESS_TOKEN) return res.json({ ok: true });
+        const pmRes = await fetch(`https://api.mercadopago.com/v1/payments/${data.id}`, {
+          headers: { Authorization: `Bearer ${MP_ACCESS_TOKEN}` }
+        });
+        const pm = await pmRes.json();
+        if (pm.status === "approved" && pm.external_reference) {
+          // Update plan in Supabase via service key
+          const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
+          const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
+          if (SUPABASE_URL && SERVICE_KEY) {
+            const plan = pm.metadata?.plan || "pro";
+            await fetch(`${SUPABASE_URL}/rest/v1/users?id=eq.${pm.external_reference}`, {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                "apikey": SERVICE_KEY,
+                "Authorization": `Bearer ${SERVICE_KEY}`,
+              },
+              body: JSON.stringify({ plan, plan_expires_at: new Date(Date.now() + 30 * 86400000).toISOString() }),
+            });
+          }
+        }
+      }
+      res.json({ ok: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Create payment preference (MercadoPago)
+  app.post("/api/create-payment", async (req, res) => {
+    try {
+      const { plan, userId, userEmail, origin } = req.body;
+      const planPrices: Record<string, { amount: number, name: string }> = {
+        pro: { amount: 29.00, name: "SERVIX Pro" },
+        empresarial: { amount: 79.00, name: "SERVIX Empresarial" },
+        vip: { amount: 19.00, name: "SERVIX VIP" },
+      };
+      const selected = planPrices[plan];
+      if (!selected) return res.status(400).json({ error: "Plano inválido" });
+      const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN;
+      if (!MP_ACCESS_TOKEN) return res.status(500).json({ error: "MP_ACCESS_TOKEN não configurado" });
+
+      const mpRes = await fetch("https://api.mercadopago.com/checkout/preferences", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${MP_ACCESS_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: [{ title: selected.name, quantity: 1, unit_price: selected.amount, currency_id: "BRL" }],
+          payer: { email: userEmail },
+          external_reference: userId,
+          metadata: { plan },
+          back_urls: { success: `${origin}/app/profile`, failure: `${origin}/app/profile` },
+          auto_return: "approved",
+          notification_url: `${origin}/api/mp-webhook`,
+        }),
+      });
+      const result = await mpRes.json();
+      res.json({ init_point: result.init_point });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
   // AI Chat endpoint for AI professional profiles
   app.post("/api/ai-chat", async (req, res) => {
     try {
