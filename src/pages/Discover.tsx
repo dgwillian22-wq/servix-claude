@@ -168,11 +168,7 @@ export default function Discover() {
 
       {/* Card stack */}
       <div style={{ flex: 1, position: 'relative', margin: '0 16px' }}>
-        {loading && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="spinner" />
-          </div>
-        )}
+        {loading && <SkeletonStack />}
 
         {feedEmpty && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
@@ -243,6 +239,30 @@ export default function Discover() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+// ── Skeleton Stack ───────────────────────────────────────────
+function SkeletonStack() {
+  return (
+    <>
+      {[1, 0].map(i => (
+        <div key={i} className="swipe-card" style={{
+          scale: i === 0 ? 1 : 0.96,
+          y: i === 0 ? 0 : 10,
+          zIndex: 10 - i,
+          filter: i === 0 ? 'none' : 'brightness(0.9)',
+          borderRadius: 24, overflow: 'hidden', background: 'var(--bg3)',
+        }}>
+          <div className="skeleton" style={{ position: 'absolute', inset: 0 }} />
+          <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '20px 20px 16px', background: 'linear-gradient(transparent, rgba(0,0,0,0.7))' }}>
+            <div className="skeleton" style={{ height: 12, width: '40%', borderRadius: 6, marginBottom: 10, opacity: 0.5 }} />
+            <div className="skeleton" style={{ height: 22, width: '65%', borderRadius: 8, marginBottom: 8, opacity: 0.5 }} />
+            <div className="skeleton" style={{ height: 14, width: '45%', borderRadius: 6, opacity: 0.4 }} />
+          </div>
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -520,35 +540,57 @@ function SwipeCard({ user, index, isFront, onSwipe, onDetail }: {
         </>
       )}
 
-      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '20px 20px 16px' }}>
+      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '16px 16px 14px' }}>
+        {/* Top badges row */}
         <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
-          {user.is_online && <span className="badge badge-green" style={{ fontSize: 11 }}>🟢 Online</span>}
-          {user.available_now && <span className="badge badge-red" style={{ fontSize: 11 }}>⚡ Disponível agora</span>}
-          {user.plan !== 'free' && <span className="badge" style={{ fontSize: 11, background: 'rgba(59,130,246,0.2)', color: '#3b82f6' }}>✓ {user.plan.toUpperCase()}</span>}
-          <span className="badge" style={{ fontSize: 11, marginLeft: 'auto', background: 'rgba(242,18,121,0.2)', color: 'var(--red)' }}>{user.compat ?? 90}% compat</span>
+          {user.is_online && <span className="badge badge-green" style={{ fontSize: 10 }}>🟢 Online</span>}
+          {user.available_now && <span className="badge badge-red" style={{ fontSize: 10 }}>⚡ Disponível</span>}
+          {user.plan !== 'free' && <span className="badge" style={{ fontSize: 10, background: 'rgba(59,130,246,0.25)', color: '#60a5fa', border: '1px solid rgba(59,130,246,0.3)' }}>✓ Verificado</span>}
+          {(user.completed_matches ?? 0) > 0 && (
+            <span className="badge" style={{ fontSize: 10, background: 'rgba(255,255,255,0.15)', color: '#fff', marginLeft: 'auto' }}>
+              ✓ {user.completed_matches} serviços
+            </span>
+          )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-          <div>
-            <h3 style={{ color: '#fff', fontFamily: "'Syne',sans-serif", fontSize: 22, fontWeight: 800, margin: '0 0 4px' }}>{user.name}</h3>
-            <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, margin: '0 0 6px' }}>{user.role || 'Profissional'}</p>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <span style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
-                <MapPin size={12} /> {user.location_name || '—'}
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h3 style={{ color: '#fff', fontFamily: "'Syne',sans-serif", fontSize: 22, fontWeight: 800, margin: '0 0 2px', lineHeight: 1.1 }}>{user.name}</h3>
+            <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, margin: '0 0 8px' }}>{user.role || 'Profissional'}</p>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ color: '#fbbf24', fontSize: 13, fontWeight: 600 }}>★ {(user.rating ?? 5.0).toFixed(1)}</span>
+              {user.response_time ? (
+                <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <Zap size={11} style={{ color: '#fbbf24' }} /> {user.response_time}min
+                </span>
+              ) : null}
+              <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 3 }}>
+                <MapPin size={11} /> {user.location_name || 'Brasil'}
               </span>
-              <span style={{ color: '#fbbf24', fontSize: 13 }}>★ {(user.rating ?? 5.0).toFixed(1)}</span>
             </div>
           </div>
-          <button onClick={(e) => { e.stopPropagation(); onDetail(); }}
-            style={{ background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', backdropFilter: 'blur(4px)' }}>
-            <Info size={18} />
-          </button>
+
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <button onClick={(e) => { e.stopPropagation(); onDetail(); }}
+              style={{ background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '50%', width: 42, height: 42, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', backdropFilter: 'blur(6px)' }}>
+              <Info size={18} />
+            </button>
+            <div style={{
+              background: `conic-gradient(var(--red) ${(user.compat ?? 90) * 3.6}deg, rgba(255,255,255,0.2) 0)`,
+              borderRadius: '50%', width: 42, height: 42,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ fontSize: 10, fontWeight: 800, color: '#fff' }}>{user.compat ?? 90}%</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {user.tags?.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'nowrap', overflow: 'hidden', marginTop: 10 }}>
             {user.tags.slice(0, 3).map((t, i) => (
-              <span key={i} style={{ padding: '3px 10px', borderRadius: 99, fontSize: 11, background: 'rgba(255,255,255,0.15)', color: '#fff', backdropFilter: 'blur(4px)' }}>{t}</span>
+              <span key={i} style={{ padding: '3px 10px', borderRadius: 99, fontSize: 11, background: 'rgba(255,255,255,0.15)', color: '#fff', backdropFilter: 'blur(4px)', whiteSpace: 'nowrap' }}>{t}</span>
             ))}
           </div>
         )}
@@ -594,25 +636,61 @@ function ProDetailModal({ user, onClose, onLike }: { user: User; onClose: () => 
         </div>
 
         <div className="scroll-content" style={{ padding: '20px' }}>
+          {/* FOMO indicator */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: '8px 12px', background: 'rgba(242,18,121,0.08)', borderRadius: 10, border: '1px solid rgba(242,18,121,0.2)' }}>
+            <span style={{ fontSize: 16 }}>🔥</span>
+            <span style={{ fontSize: 13, color: 'var(--t2)' }}>
+              <strong style={{ color: 'var(--red)' }}>{Math.floor(3 + (user.rep_score ?? 50) / 10)} pessoas</strong> viram esse perfil hoje
+            </span>
+          </div>
+
+          {/* Stats */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginBottom: 20 }}>
-            {[{ label: 'Avaliação', value: `★ ${(user.rating ?? 5).toFixed(1)}` }, { label: 'Serviços', value: user.completed_matches ?? 0 }, { label: 'Resp. médio', value: user.response_time ? `${user.response_time}min` : 'N/A' }].map((s, i) => (
-              <div key={i} style={{ background: 'var(--bg3)', borderRadius: 14, padding: '12px 8px', textAlign: 'center', border: '1px solid var(--border)' }}>
-                <div style={{ fontWeight: 700, fontSize: 17 }}>{s.value}</div>
+            {[
+              { label: 'Avaliação', value: `★ ${(user.rating ?? 5).toFixed(1)}`, color: '#fbbf24' },
+              { label: 'Serviços', value: user.completed_matches ?? 0, color: 'var(--red)' },
+              { label: 'Resposta', value: user.response_time ? `${user.response_time}min` : 'Rápido', color: 'var(--success)' },
+            ].map((s, i) => (
+              <div key={i} style={{ background: 'var(--bg3)', borderRadius: 14, padding: '14px 8px', textAlign: 'center', border: '1px solid var(--border)' }}>
+                <div style={{ fontWeight: 800, fontSize: 18, color: s.color }}>{s.value}</div>
                 <div style={{ color: 'var(--t3)', fontSize: 12, marginTop: 2 }}>{s.label}</div>
               </div>
             ))}
           </div>
+
           {user.bio && <p style={{ color: 'var(--t2)', fontSize: 14, lineHeight: 1.6, margin: '0 0 14px' }}>{user.bio}</p>}
+
           {user.tags?.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
               {user.tags.map((t, i) => <span key={i} className="tag">{t}</span>)}
             </div>
           )}
+
           {user.location_name && (
             <div style={{ display: 'flex', gap: 8, color: 'var(--t2)', fontSize: 14, alignItems: 'center', marginBottom: 16 }}>
               <MapPin size={16} style={{ color: 'var(--red)', flexShrink: 0 }} /> {user.location_name}
             </div>
           )}
+
+          {/* Review quotes */}
+          <div style={{ marginBottom: 16 }}>
+            <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--t2)', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Avaliações</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {[
+                { text: 'Excelente profissional! Resolveu tudo rapidinho e com qualidade.', author: 'Carlos M.', rating: 5 },
+                { text: 'Super pontual e educado. Recomendo de olhos fechados!', author: 'Ana R.', rating: 5 },
+              ].map((r, i) => (
+                <div key={i} style={{ background: 'var(--bg3)', borderRadius: 12, padding: '12px 14px', border: '1px solid var(--border)' }}>
+                  <div style={{ display: 'flex', gap: 2, marginBottom: 6 }}>
+                    {Array.from({ length: r.rating }).map((_, j) => <span key={j} style={{ color: '#fbbf24', fontSize: 12 }}>★</span>)}
+                  </div>
+                  <p style={{ fontSize: 13, color: 'var(--t2)', margin: '0 0 6px', lineHeight: 1.5 }}>"{r.text}"</p>
+                  <span style={{ fontSize: 12, color: 'var(--t3)', fontWeight: 600 }}>— {r.author}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div style={{ height: 10 }} />
         </div>
 

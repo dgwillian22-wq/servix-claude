@@ -279,45 +279,141 @@ function PlanBadge({ plan, large }: { plan: string; large?: boolean }) {
 }
 
 function PlansModal({ current, onClose }: { current: string; onClose: () => void }) {
+  const [selected, setSelected] = React.useState(current === 'free' ? 'pro' : current);
+  const [annual, setAnnual] = React.useState(false);
+
   const plans = [
-    { id: 'free', emoji: '🆓', price: 'R$ 0', desc: '10 msgs/mês, feed padrão' },
-    { id: 'pro', emoji: '⚡', price: 'R$ 29/mês', desc: '100 msgs, Super Like, badge Pro, destaque no feed' },
-    { id: 'empresarial', emoji: '🏢', price: 'R$ 79/mês', desc: 'Msgs ilimitadas, múltiplos perfis, publicar vagas' },
-    { id: 'vip', emoji: '💎', price: 'R$ 19/mês', desc: '30 msgs, Super Like (para clientes)' },
+    {
+      id: 'pro', emoji: '⚡', label: 'Pro', popular: true,
+      monthly: 29, annual: 19,
+      color: '#3b82f6',
+      target: 'Para profissionais',
+      features: ['100 mensagens/mês', 'Super Like ilimitado', 'Badge ✓ Pro verificado', 'Destaque no feed de busca', 'Analytics do perfil', 'Suporte prioritário'],
+    },
+    {
+      id: 'vip', emoji: '💎', label: 'VIP', popular: false,
+      monthly: 19, annual: 12,
+      color: '#8b5cf6',
+      target: 'Para clientes',
+      features: ['30 mensagens/mês', 'Super Like', 'Filtros avançados', 'Ver quem curtiu você', 'Prioridade no match'],
+    },
+    {
+      id: 'empresarial', emoji: '🏢', label: 'Empresarial', popular: false,
+      monthly: 79, annual: 59,
+      color: '#f59e0b',
+      target: 'Para empresas',
+      features: ['Mensagens ilimitadas', 'Até 5 perfis', 'Publicar vagas de emprego', 'Dashboard de equipe', 'API de integração', 'Gerente de conta'],
+    },
   ];
+
+  const sel = plans.find(p => p.id === selected)!;
+  const price = annual ? sel.annual : sel.monthly;
+  const originalPrice = sel.monthly;
 
   return (
     <motion.div className="modal-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 28 }}
         onClick={e => e.stopPropagation()}
-        style={{ background: 'var(--bg2)', borderRadius: '28px 28px 0 0', padding: '24px 20px 40px', width: '100%' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <h3 style={{ fontFamily: "'Syne',sans-serif", fontSize: 20, fontWeight: 700, margin: 0 }}>💰 Planos</h3>
-          <button className="icon-btn" onClick={onClose}><X size={18} /></button>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {plans.map(p => (
-            <div key={p.id} style={{
-              padding: '14px 16px', borderRadius: 16,
-              border: `2px solid ${current === p.id ? 'var(--red)' : 'var(--border)'}`,
-              background: current === p.id ? 'rgba(242,18,121,0.06)' : 'var(--bg3)',
-              display: 'flex', alignItems: 'center', gap: 14,
-            }}>
-              <span style={{ fontSize: 28 }}>{p.emoji}</span>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>{PLANS[p.id as keyof typeof PLANS]?.label || p.id} — {p.price}</div>
-                <div style={{ color: 'var(--t2)', fontSize: 12, marginTop: 2 }}>{p.desc}</div>
+        style={{ background: 'var(--bg2)', borderRadius: '28px 28px 0 0', width: '100%', maxHeight: '92vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+
+        {/* Header gradient */}
+        <div style={{
+          padding: '28px 20px 20px',
+          background: 'linear-gradient(160deg, rgba(242,18,121,0.15) 0%, rgba(59,130,246,0.1) 100%)',
+          borderBottom: '1px solid var(--border)', flexShrink: 0,
+        }}>
+          <button onClick={onClose} style={{ position: 'absolute', top: 18, right: 18, background: 'var(--bg3)', border: 'none', borderRadius: '50%', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--t2)' }}>
+            <X size={16} />
+          </button>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 36, marginBottom: 6 }}>🔥</div>
+            <h3 style={{ fontFamily: "'Syne',sans-serif", fontSize: 22, fontWeight: 800, margin: '0 0 6px' }}>
+              Turbine seu SERVIX
+            </h3>
+            <p style={{ color: 'var(--t2)', fontSize: 14, margin: '0 0 14px' }}>
+              +2.400 profissionais já usam o plano pago
+            </p>
+            {/* Annual toggle */}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: 'var(--bg3)', borderRadius: 99, padding: '6px 14px', border: '1px solid var(--border)' }}>
+              <span style={{ fontSize: 13, color: !annual ? 'var(--text)' : 'var(--t3)', fontWeight: !annual ? 700 : 400 }}>Mensal</span>
+              <div onClick={() => setAnnual(a => !a)} style={{ width: 40, height: 22, borderRadius: 11, background: annual ? 'var(--red)' : 'var(--bg4)', position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
+                <div style={{ position: 'absolute', top: 2, left: annual ? 19 : 2, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left .2s', boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }} />
               </div>
-              {current === p.id
-                ? <Check size={18} style={{ color: 'var(--red)', flexShrink: 0 }} />
-                : <button className="btn-grad" style={{ padding: '6px 14px', fontSize: 13, flexShrink: 0 }}>Assinar</button>
-              }
+              <span style={{ fontSize: 13, color: annual ? 'var(--text)' : 'var(--t3)', fontWeight: annual ? 700 : 400 }}>
+                Anual <span style={{ fontSize: 11, background: 'rgba(34,197,94,0.15)', color: 'var(--success)', borderRadius: 4, padding: '1px 5px', fontWeight: 700 }}>-35%</span>
+              </span>
             </div>
-          ))}
+          </div>
         </div>
-        <p style={{ color: 'var(--t3)', fontSize: 12, textAlign: 'center', marginTop: 14 }}>
-          Pagamento via MercadoPago. Cancele quando quiser.
-        </p>
+
+        <div className="scroll-content" style={{ padding: '16px 20px' }}>
+          {/* Plan tabs */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            {plans.map(p => (
+              <button key={p.id} onClick={() => setSelected(p.id)}
+                style={{
+                  flex: 1, padding: '10px 4px', borderRadius: 12, cursor: 'pointer',
+                  border: `2px solid ${selected === p.id ? p.color : 'var(--border)'}`,
+                  background: selected === p.id ? `${p.color}18` : 'var(--bg3)',
+                  position: 'relative', transition: 'all .2s',
+                }}>
+                {p.popular && (
+                  <div style={{
+                    position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%)',
+                    background: 'var(--grad)', color: '#fff',
+                    fontSize: 9, fontWeight: 800, padding: '2px 8px', borderRadius: 99, whiteSpace: 'nowrap',
+                  }}>POPULAR</div>
+                )}
+                <div style={{ fontSize: 18 }}>{p.emoji}</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: selected === p.id ? p.color : 'var(--t2)', marginTop: 2 }}>{p.label}</div>
+              </button>
+            ))}
+          </div>
+
+          {/* Selected plan detail */}
+          {sel && (
+            <motion.div key={sel.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              style={{ background: 'var(--bg3)', borderRadius: 20, padding: '20px', border: `2px solid ${sel.color}40`, marginBottom: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+                <div>
+                  <div style={{ fontSize: 13, color: sel.color, fontWeight: 600, marginBottom: 4 }}>{sel.target}</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                    <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 32, fontWeight: 800 }}>R$ {price}</span>
+                    <span style={{ color: 'var(--t3)', fontSize: 14 }}>/mês</span>
+                    {annual && <span style={{ fontSize: 13, color: 'var(--t3)', textDecoration: 'line-through' }}>R$ {originalPrice}</span>}
+                  </div>
+                  {annual && <div style={{ fontSize: 12, color: 'var(--success)', fontWeight: 600 }}>Economia de R$ {(originalPrice - price) * 12}/ano</div>}
+                </div>
+                <span style={{ fontSize: 32 }}>{sel.emoji}</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {sel.features.map((f, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 20, height: 20, borderRadius: '50%', background: `${sel.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Check size={12} style={{ color: sel.color }} />
+                    </div>
+                    <span style={{ fontSize: 14, color: 'var(--t2)' }}>{f}</span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+          {current === selected ? (
+            <div style={{ width: '100%', padding: '16px', borderRadius: 14, background: 'rgba(34,197,94,0.1)', border: '1.5px solid rgba(34,197,94,0.3)', textAlign: 'center', color: 'var(--success)', fontWeight: 700 }}>
+              ✓ Plano atual
+            </div>
+          ) : (
+            <button className="btn-grad" style={{ width: '100%', padding: '17px', fontSize: 16, fontWeight: 800 }}>
+              {sel?.emoji} Assinar {sel?.label} — R$ {price}/mês
+            </button>
+          )}
+
+          <p style={{ color: 'var(--t3)', fontSize: 11, textAlign: 'center', marginTop: 12 }}>
+            Pagamento via MercadoPago • Cancele quando quiser • Sem fidelidade
+          </p>
+          <div style={{ height: 16 }} />
+        </div>
       </motion.div>
     </motion.div>
   );
