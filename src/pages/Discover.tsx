@@ -596,7 +596,7 @@ function SwipeCard({ user, index, isFront, onSwipe, onDetail }: {
   return (
     <motion.div
       className="swipe-card"
-      style={{ x: isFront ? x : 0, y: isFront ? y : ty, rotate: isFront ? rotate : 0, scale, zIndex: 10 - index, filter: isFront ? 'none' : `brightness(${1 - index * 0.1})` }}
+      style={{ x: isFront ? x : 0, y: isFront ? y : ty, rotate: isFront ? rotate : 0, scale, zIndex: index, filter: isFront ? 'none' : `brightness(${0.7 + index * 0.1})` }}
       drag={isFront}
       dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
       dragElastic={0.7}
