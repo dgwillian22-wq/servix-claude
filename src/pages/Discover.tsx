@@ -254,16 +254,20 @@ export default function Discover() {
       </div>
 
       {/* Action buttons */}
-      {pros.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, padding: '12px 20px', flexShrink: 0 }}>
-          <ActionBtn color="#ef4444" icon={<X size={26} />} size={58}
-            onClick={() => pros[pros.length - 1] && handleSwipe('nope', pros[pros.length - 1])} />
-          <ActionBtn color="#3b82f6" icon={<Star size={22} />} size={50}
-            onClick={() => pros[pros.length - 1] && handleSwipe('super', pros[pros.length - 1])} />
-          <ActionBtn color="#22c55e" icon={<Heart size={26} />} size={58}
-            onClick={() => pros[pros.length - 1] && handleSwipe('like', pros[pros.length - 1])} />
-        </div>
-      )}
+      {pros.length > 0 && (() => {
+        // Front card is always the last of the visible 4 (index 3 when ≥4 cards)
+        const front = pros[Math.min(3, pros.length - 1)];
+        return (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, padding: '12px 20px', flexShrink: 0 }}>
+            <ActionBtn color="#ef4444" icon={<X size={26} />} size={58}
+              onClick={() => front && handleSwipe('nope', front)} />
+            <ActionBtn color="#3b82f6" icon={<Star size={22} />} size={50}
+              onClick={() => front && handleSwipe('super', front)} />
+            <ActionBtn color="#22c55e" icon={<Heart size={26} />} size={58}
+              onClick={() => front && handleSwipe('like', front)} />
+          </div>
+        );
+      })()}
 
       {/* Detail modal */}
       <AnimatePresence>
