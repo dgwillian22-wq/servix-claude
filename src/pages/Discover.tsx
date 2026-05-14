@@ -25,14 +25,34 @@ const DEFAULT_FILTERS: Filters = {
 
 const DISTANCES = [1, 5, 10, 25, 50, 100];
 
+// Haversine formula for real distance calculation
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export default function Discover() {
-  const { currentUser, swipedIds, addSwiped, setMatchUser, addNotification } = useStore();
+  const { currentUser, swipedIds, addSwiped, resetSwiped, setMatchUser, addNotification, monthlySwipes, incrementSwipe } = useStore();
   const [pros, setPros] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [showFilter, setShowFilter] = useState(false);
+  const [showPaywall, setShowPaywall] = useState(false);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [pendingFilters, setPendingFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [detailUser, setDetailUser] = useState<User | null>(null);
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  // Request geolocation on mount
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      pos => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {} // silent fail — user denied
+    );
+  }, []);
 
   const activeCount = [
     filters.search, filters.category, filters.location,
@@ -40,12 +60,12 @@ export default function Discover() {
     filters.onlineOnly, filters.availableNow,
   ].filter(Boolean).length;
 
-  useEffect(() => { loadPros(); }, [filters]);
+  useEffect(() => { loadPros(); }, [filters, userCoords]);
 
   async function loadPros() {
     setLoading(true);
     if (!isConfigured) {
-      let demo = DEMO_PROS.filter(p => !swipedIds.has(p.id));
+      let demo = DEMO_PROS.filter(p => !swipedIds.includes(p.id)).map(p => ({ ...p }));
       if (filters.search) demo = demo.filter(p =>
         p.name.toLowerCase().includes(filters.search.toLowerCase()) ||
         p.role?.toLowerCase().includes(filters.search.toLowerCase()) ||
@@ -55,13 +75,24 @@ export default function Discover() {
       if (filters.onlineOnly) demo = demo.filter(p => p.is_online);
       if (filters.availableNow) demo = demo.filter(p => p.available_now);
       if (filters.minRating > 0) demo = demo.filter(p => (p.rating ?? 0) >= filters.minRating);
-      setPros(demo);
+      // Attach distance if we have GPS
+      if (userCoords) {
+        demo = demo.map(p => ({
+          ...p,
+          distance: p.coords?.lat
+            ? Math.round(haversineKm(userCoords.lat, userCoords.lng, p.coords.lat!, p.coords.lng!))
+            : undefined,
+        })).filter(p => !p.distance || p.distance <= filters.distanceKm);
+      }
+      setPros(demo.map(p => ({ ...p, compat: Math.floor(70 + Math.random() * 30) })));
       setLoading(false);
       return;
     }
-    let q = supabase.from('users').select('*')
+    let q = supabase.from('users')
+      .select('id,name,avatar,photos,role,rating,bio,tags,location_name,coords,is_online,available_now,rep_score,plan,user_type,completed_matches,response_time,boosted_until')
       .in('user_type', ['pro', 'company'])
       .neq('id', currentUser?.id || '')
+      .order('boosted_until', { ascending: false, nullsFirst: false }) // boosted pros first
       .limit(20);
     if (filters.category) q = q.ilike('role', `%${filters.category}%`);
     if (filters.search) q = q.or(`name.ilike.%${filters.search}%,role.ilike.%${filters.search}%`);
@@ -69,12 +100,28 @@ export default function Discover() {
     if (filters.availableNow) q = q.eq('available_now', true);
     if (filters.minRating > 0) q = q.gte('rating', filters.minRating);
     const { data } = await q;
-    const filtered = (data as User[] || []).filter(u => !swipedIds.has(u.id));
+    let filtered = (data as User[] || []).filter(u => !swipedIds.includes(u.id));
+    if (userCoords) {
+      filtered = filtered.map(u => ({
+        ...u,
+        distance: u.coords?.lat
+          ? Math.round(haversineKm(userCoords.lat, userCoords.lng, u.coords.lat!, u.coords.lng!))
+          : undefined,
+      })).filter(u => !u.distance || u.distance <= filters.distanceKm);
+    }
     setPros(filtered.map(u => ({ ...u, compat: Math.floor(70 + Math.random() * 30) })));
     setLoading(false);
   }
 
+  const FREE_SWIPE_LIMIT = 15;
+
   async function handleSwipe(dir: 'like' | 'nope' | 'super', user: User) {
+    // Paywall: free users limited to 15 swipes/month
+    if (currentUser?.plan === 'free' && monthlySwipes >= FREE_SWIPE_LIMIT) {
+      setShowPaywall(true);
+      return;
+    }
+    incrementSwipe();
     addSwiped(user.id);
     setPros(p => p.filter(u => u.id !== user.id));
     if (dir === 'nope') return;
@@ -187,7 +234,7 @@ export default function Discover() {
                   Limpar filtros
                 </button>
               )}
-              <button className="btn-grad" onClick={loadPros} style={{ padding: '10px 20px' }}>
+              <button className="btn-grad" onClick={() => { resetSwiped(); loadPros(); }} style={{ padding: '10px 20px' }}>
                 <RefreshCw size={16} /> Recarregar
               </button>
             </div>
@@ -238,7 +285,48 @@ export default function Discover() {
           />
         )}
       </AnimatePresence>
+
+      {/* Paywall modal */}
+      <AnimatePresence>
+        {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} used={monthlySwipes} limit={FREE_SWIPE_LIMIT} />}
+      </AnimatePresence>
     </div>
+  );
+}
+
+// ── Paywall Modal ─────────────────────────────────────────────
+function PaywallModal({ onClose, used, limit }: { onClose: () => void; used: number; limit: number }) {
+  return (
+    <motion.div className="modal-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 28 }}
+        onClick={e => e.stopPropagation()}
+        style={{ background: 'var(--bg2)', borderRadius: '28px 28px 0 0', padding: '32px 24px 40px', width: '100%', textAlign: 'center' }}>
+        <div style={{ fontSize: 56, marginBottom: 12 }}>🔒</div>
+        <h3 style={{ fontFamily: "'Syne',sans-serif", fontSize: 22, fontWeight: 800, margin: '0 0 10px' }}>
+          Limite do plano gratuito
+        </h3>
+        <p style={{ color: 'var(--t2)', fontSize: 15, margin: '0 0 6px' }}>
+          Você usou <strong style={{ color: 'var(--red)' }}>{used} de {limit} swipes</strong> este mês.
+        </p>
+        <p style={{ color: 'var(--t3)', fontSize: 13, margin: '0 0 24px' }}>
+          Assine um plano para swipes ilimitados e muito mais.
+        </p>
+        <div style={{ background: 'var(--bg3)', borderRadius: 16, padding: '16px', marginBottom: 20, border: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, color: 'var(--t2)', fontSize: 13 }}>
+            <span>Swipes usados</span>
+            <span style={{ fontWeight: 700, color: 'var(--red)' }}>{used}/{limit}</span>
+          </div>
+          <div style={{ height: 8, background: 'var(--bg4)', borderRadius: 4, overflow: 'hidden' }}>
+            <div style={{ width: `${(used / limit) * 100}%`, height: '100%', background: 'var(--grad)', borderRadius: 4 }} />
+          </div>
+        </div>
+        <button className="btn-grad" style={{ width: '100%', padding: '16px', fontSize: 16, fontWeight: 800, marginBottom: 10 }}
+          onClick={onClose}>
+          ⚡ Ver planos — a partir de R$ 19/mês
+        </button>
+        <button className="btn-ghost" style={{ width: '100%' }} onClick={onClose}>Agora não</button>
+      </motion.div>
+    </motion.div>
   );
 }
 

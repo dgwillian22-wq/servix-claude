@@ -237,6 +237,86 @@ Use linguagem acessível. Máximo 3 parágrafos. Sem markdown complexo.`,
     }
   });
 
+  // Boost de perfil — pro paga para aparecer no topo do feed
+  app.post("/api/create-boost", async (req, res) => {
+    try {
+      const { userId, userEmail, hours, origin } = req.body;
+      const boostOptions: Record<number, { amount: number, label: string }> = {
+        24:  { amount: 9.90,  label: "SERVIX Boost 24h" },
+        72:  { amount: 24.90, label: "SERVIX Boost 3 dias" },
+        168: { amount: 49.90, label: "SERVIX Boost 7 dias" },
+      };
+      const opt = boostOptions[hours];
+      if (!opt) return res.status(400).json({ error: "Duração inválida" });
+
+      const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN;
+      if (!MP_ACCESS_TOKEN) {
+        // Dev mode: return mock link
+        return res.json({ init_point: null, boosted_until: new Date(Date.now() + hours * 3600000).toISOString() });
+      }
+
+      const mpRes = await fetch("https://api.mercadopago.com/checkout/preferences", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${MP_ACCESS_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: [{ title: opt.label, quantity: 1, unit_price: opt.amount, currency_id: "BRL" }],
+          payer: { email: userEmail },
+          external_reference: userId,
+          metadata: { type: "boost", hours },
+          back_urls: { success: `${origin}/app/profile?boost=success`, failure: `${origin}/app/profile` },
+          auto_return: "approved",
+          notification_url: `${origin}/api/mp-webhook`,
+        }),
+      });
+      const result = await mpRes.json();
+      res.json({ init_point: result.init_point });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Pagamento de serviço in-app (cliente paga pro, plataforma fica 8%)
+  app.post("/api/create-service-payment", async (req, res) => {
+    try {
+      const { amount, description, clientEmail, proId, chatId, origin } = req.body;
+      if (!amount || amount < 10 || amount > 50000) return res.status(400).json({ error: "Valor inválido" });
+      if (!description || typeof description !== "string") return res.status(400).json({ error: "Descrição inválida" });
+
+      const platformFee = parseFloat((amount * 0.08).toFixed(2));
+      const proAmount = parseFloat((amount - platformFee).toFixed(2));
+
+      const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN;
+      if (!MP_ACCESS_TOKEN) {
+        return res.json({
+          init_point: null,
+          amount, platform_fee: platformFee, pro_amount: proAmount,
+          message: "Modo dev: MP_ACCESS_TOKEN não configurado",
+        });
+      }
+
+      const mpRes = await fetch("https://api.mercadopago.com/checkout/preferences", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${MP_ACCESS_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: [{ title: description, quantity: 1, unit_price: amount, currency_id: "BRL" }],
+          payer: { email: clientEmail },
+          external_reference: `service:${chatId}:${proId}`,
+          metadata: { type: "service", chatId, proId, platform_fee: platformFee },
+          back_urls: {
+            success: `${origin}/app/chat/${chatId}?payment=success`,
+            failure: `${origin}/app/chat/${chatId}?payment=failed`,
+          },
+          auto_return: "approved",
+          notification_url: `${origin}/api/mp-webhook`,
+        }),
+      });
+      const result = await mpRes.json();
+      res.json({ init_point: result.init_point, platform_fee: platformFee, pro_amount: proAmount });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
   // AI Chat endpoint for AI professional profiles
   app.post("/api/ai-chat", async (req, res) => {
     try {
